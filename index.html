@@ -286,7 +286,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     <div class="box" id="estaRota">
       <h3>Rota aberta</h3>
       <p class="nota" id="estaRotaTxt"></p>
-      <button class="btn sec" id="mudaData">Corrigir a data da rota</button>
+      <button class="btn sec" id="mudaData">Mudar o nome e a data da rota</button>
       <button class="btn perigo" id="excluirRota">Excluir esta rota</button>
     </div>
     <div class="box">
@@ -324,7 +324,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 31. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 32. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -1180,19 +1180,21 @@ function desenhaFechamento(){
 }
 
 /* ---------- corrigir a data da rota ---------- */
-function corrigirData(){
+function corrigirData(primeira){
   if(!clientes().length) return aviso('Abra uma rota primeiro.');
   const m = E.titulo.match(/(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?/);
   const base = E.titulo.replace(/\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s*/, ' ').replace(/\s+/g, ' ').trim() || 'ROTA';
   const ano = new Date().getFullYear();
   const valor = m ? `${ano}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : new Date().toISOString().slice(0,10);
-  $('#confIn').innerHTML = `<div class="alca"></div><h3 style="margin:4px 0 10px">Corrigir a data da rota</h3>
+  $('#confIn').innerHTML = `<div class="alca"></div><h3 style="margin:4px 0 4px">${primeira === true ? 'Confira o nome e a data da rota' : 'Nome e data da rota'}</h3>
+    ${primeira === true ? '<p class="nota" style="margin:0 0 6px">Se o patrão mandou com a data errada, acerte aqui. O nome do PDF e da planilha sai com esta data.</p>' : ''}
     <label class="lbl" for="dNome">Nome da rota</label><input class="campo" id="dNome" value="${esc(base)}" autocapitalize="characters">
     <label class="lbl" for="dData">Data certa</label><input class="campo" id="dData" type="date" value="${esc(valor)}">
-    <div class="fixo" style="position:static;margin-top:12px"><button class="btn sec" id="cNao">Cancelar</button><button class="btn bverde" id="cSim">Salvar</button></div>`;
+    <div class="fixo" style="position:static;margin-top:12px"><button class="btn sec" id="cNao">Cancelar</button><button class="btn bverde" id="cSim">${primeira === true ? 'Confirmar' : 'Salvar'}</button></div>`;
   $('#fundo2').classList.add('on'); $('#conf').classList.add('on');
   const sai = () => { $('#fundo2').classList.remove('on'); $('#conf').classList.remove('on'); };
   $('#cNao').onclick = sai; $('#fundo2').onclick = sai;
+  if(primeira === true) $('#cNao').textContent = 'Está certo assim';
   $('#cSim').onclick = () => {
     const d = $('#dData').value; if(!d) return aviso('Escolha a data.');
     const [, mo, dia] = d.split('-');
@@ -1486,8 +1488,8 @@ $('#despLista').addEventListener('click', e => {
   if(num(d.valor) || limpa(d.nome)) perguntar(`Apagar a despesa ${limpa(d.nome) || 'sem nome'}${num(d.valor) ? ' de ' + brl(num(d.valor)) : ''}?`, 'Apagar', tira); else tira();
 });
 $('#concluir').addEventListener('click', () => perguntar(`Concluir "${E.titulo}"? Ela vai para "Rotas feitas" (em Configuração) e a tela de clientes fica esperando a nova rota.`, 'Concluir e guardar', concluirRota));
-$('#mudaData').addEventListener('click', corrigirData);
-$('#titulo').addEventListener('click', corrigirData);
+$('#mudaData').addEventListener('click', () => corrigirData());
+$('#titulo').addEventListener('click', () => corrigirData());
 $('#excluirRota').addEventListener('click', () => perguntar(`Excluir "${E.titulo}" do app sem guardar em "Rotas feitas"? A tela de clientes fica esperando a nova rota. (Fica uma cópia de segurança.)`, 'Excluir', async () => { await fazCopia('antes de excluir'); usar(vazio(), 'Rota excluída. Esperando a nova rota.'); }));
 $('#feitasLista').addEventListener('click', e => { const b = e.target.closest('[data-feita]'); if(b) abrirFeita(+b.dataset.feita); });
 $('#enviar').addEventListener('click', enviar);
@@ -1507,6 +1509,7 @@ $('#arq').addEventListener('change', async e => {
     let extra = '';
     if(clientes().some(c => c.st)){ await fazCopia('antes de abrir outra planilha'); await arquivar(E, false); extra = ' A rota anterior foi guardada em "Rotas feitas".'; }
     usar(novo, `${novo.linhas.filter(l => l.tipo==='cliente').length} clientes carregados.` + extra);
+    if(!/\.json$/i.test(f.name)) setTimeout(() => corrigirData(true), 300);
   }catch(err){ aviso('Não consegui abrir: ' + (err.message || 'arquivo diferente')); }
 });
 $('#exemplo').addEventListener('click', () => perguntar('Trocar a rota atual pela rota de exemplo do dia 25/11?', 'Usar exemplo', async () => { if(clientes().some(c => c.st)) await fazCopia('antes do exemplo'); usar(montarDeLinhas(EXEMPLO.titulo, EXEMPLO.linhas, EXEMPLO.desp), 'Rota de exemplo carregada.'); }));
@@ -1540,7 +1543,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '31';
+const VERSAO = '32';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
