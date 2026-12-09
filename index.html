@@ -409,6 +409,15 @@ function falta(c){ // quanto o cliente ainda deve desta cobrança
   const cob = num(c.cob); if(cob==null || !(c.st==='P' || c.st==='N')) return null;
   return Math.max(0, Math.round((cob - (num(c.pg)||0))*100)/100);
 }
+function grupos(){ // locais na ordem da planilha, cada um com os seus clientes
+  const gs = []; let g = null;
+  for(const l of E.linhas){
+    if(l.tipo==='bairro'){ g = {nome: l.nome, clientes: []}; gs.push(g); continue; }
+    if(!g){ g = {nome: 'SEM LOCAL', clientes: []}; gs.push(g); }
+    g.clientes.push(l);
+  }
+  return gs;
+}
 function vazio(){ return {titulo:'Nenhuma rota aberta', linhas:[], despesas: DESP_PADRAO.map(nome => ({nome, valor:''})), bolsa:'', salvo: Date.now()}; }
 
 /* ---------- tipos de ovo e itens ---------- */
@@ -643,6 +652,25 @@ async function gerarXlsx(){
   ws.getColumn(13).width = 13; ws.getColumn(14).width = 13;
   ws.views = [{state:'frozen', ySplit:1}];
 
+  const wl = wb.addWorksheet('POR LOCAL');
+  wl.columns = [{width:26},{width:10},{width:6},{width:6},{width:6},{width:6},{width:13},{width:13},{width:14}];
+  const hl = wl.addRow(['LOCAL','CLIENTES','S','P','N','F','A COBRAR','RECEBIDO','FALTA RECEBER']); hl.font = {bold:true};
+  ['S','P','N','F'].forEach((k,i) => { hl.getCell(3+i).fill = fill(COR[k]); hl.getCell(3+i).alignment = {horizontal:'center'}; });
+  const smL = (lst, f) => lst.reduce((x,c) => x + (f(c)||0), 0);
+  for(const g of grupos()){
+    const a = g.clientes.filter(c => !c.fora); if(!g.clientes.length) continue;
+    const k = x => a.filter(c => c.st===x).length || null;
+    const r = wl.addRow([g.nome, a.length, k('S'), k('P'), k('N'), k('F'), smL(a, c => num(c.cob)), smL(a, c => num(c.pg)), smL(a, falta)]);
+    r.getCell(1).font = {bold:true, color:{argb:'FFB51A00'}};
+  }
+  const ul = wl.rowCount;
+  const at = clientes().filter(c => !c.fora), kt = x => at.filter(c => c.st===x).length;
+  const tl = wl.addRow(['TOTAL', {formula:`SUM(B2:B${ul})`, result:at.length}, {formula:`SUM(C2:C${ul})`, result:kt('S')}, {formula:`SUM(D2:D${ul})`, result:kt('P')}, {formula:`SUM(E2:E${ul})`, result:kt('N')}, {formula:`SUM(F2:F${ul})`, result:kt('F')}, {formula:`SUM(G2:G${ul})`, result:t.cob}, {formula:`SUM(H2:H${ul})`, result:t.rec}, {formula:`SUM(I2:I${ul})`, result:smL(at, falta)}]);
+  tl.font = {bold:true};
+  wl.eachRow(r => r.eachCell({includeEmpty:true}, c => { c.border = borda; }));
+  [7,8,9].forEach(i => wl.getColumn(i).numFmt = '#,##0.00');
+  [2,3,4,5,6].forEach(i => wl.getColumn(i).alignment = {horizontal:'center'});
+
   const wd = wb.addWorksheet('DESPESAS');
   wd.columns = [{width:20},{width:12},{width:24}];
   wd.addRow(['', '', 'OBS']).font = {bold:true};
@@ -733,68 +761,80 @@ function gerarPdf(){
   doc.text(`Clientes: ${conta('S')} pagaram tudo · ${conta('P')} pagaram parte · ${conta('N')} não pagaram · ${conta('F')} só receberam ovo` + (semMarca ? ` · ${semMarca} sem marcação` : '') + (fora ? ` · ${fora} não visitados` : ''), M, 57, {maxWidth: W-2*M});
   const dif = Math.round((t.desp + t.bolsa - t.rec)*100)/100;
   doc.text(`Despesas: ${brl(t.desp)}   ·   Bolsa: ${brl(t.bolsa)}   ·   Despesas + bolsa: ${brl(t.desp+t.bolsa)}` + (t.bolsa ? (dif===0 ? '   ·   Bateu com o recebido' : `   ·   ${dif>0?'Sobrou':'Faltou'} ${brl(Math.abs(dif))}`) : ''), M, 63, {maxWidth: W-2*M});
-  let y = 70;
+  // legenda das cores
+  const leg = [['S','pagou tudo'],['P','pagou parte'],['N','não pagou'],['F','só deixou ovo']];
+  let lx = M; doc.setFontSize(9);
+  leg.forEach(([k, txt]) => { doc.setFillColor(...COR[k]); doc.rect(lx, 66.5, 5, 4, 'F'); doc.setTextColor(33,24,15); doc.setFont('helvetica','bold'); doc.text(k, lx+1.3, 69.7); doc.setFont('helvetica','normal'); doc.text(txt, lx+6.5, 69.7); lx += 8 + doc.getTextWidth(txt) + 6; });
+  let y = 77;
   const secao = (titulo, cor, head, body, foot, extra={}) => {
     if(!body.length) return;
-    if(y > 260){ doc.addPage(); y = 15; }
+    if(y > 250){ doc.addPage(); y = 15; }
     doc.setFillColor(...cor); doc.rect(M, y, 3, 6, 'F');
-    doc.setTextColor(33,24,15); doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text(titulo, M+5, y+4.8);
+    doc.setTextColor(...(extra.corTitulo || [33,24,15])); doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text(titulo, M+5, y+4.8);
+    const ex = Object.assign({}, extra); delete ex.corTitulo;
     doc.autoTable(Object.assign({startY: y+8, head:[head], body, foot: foot ? [foot] : undefined, margin:{left:M, right:M},
       styles:{fontSize:9, cellPadding:1.8, lineColor:[220,214,203], lineWidth:0.1, textColor:[33,24,15]},
       headStyles:{fillColor:[33,24,15], textColor:[246,243,236], fontStyle:'bold'},
       footStyles:{fillColor:[240,236,228], textColor:[33,24,15], fontStyle:'bold'},
-      alternateRowStyles:{fillColor:[250,248,243]}, showFoot:'lastPage'}, extra));
+      alternateRowStyles:{fillColor:[250,248,243]}, showFoot:'lastPage', showHead:'everyPage'}, ex));
     y = doc.lastAutoTable.finalY + 9;
   };
-  const obs = c => [c.obs2, c.obs1].filter(Boolean).join(' · ');
-  const devem = ativos.filter(c => c.st==='N' || c.st==='P');
-  const totFalta = devem.reduce((s,c) => s + (falta(c)||0), 0);
-  secao('PRECISA COBRAR (não pagou ou pagou parte)', [242,135,111], ['', 'Cliente', 'Bairro', 'Cobrança', 'Recebeu', 'Ainda deve', 'Observação'],
-    devem.map(c => [c.st, c.nome, b(c), R$(num(c.cob)) || c.cob, R$(num(c.pg)), R$(falta(c)), obs(c)]),
-    ['', 'Total que falta', '', '', '', brl(totFalta), ''],
-    {columnStyles:{0:{cellWidth:7, halign:'center', fontStyle:'bold'}, 3:{halign:'right'}, 4:{halign:'right'}, 5:{halign:'right', fontStyle:'bold'}},
-     didParseCell: d => { if(d.section==='body' && d.column.index===0) d.cell.styles.fillColor = COR[d.cell.raw] || [255,255,255]; }});
-  const pagos = ativos.filter(c => c.st==='S');
-  secao('PAGARAM TUDO', [123,203,106], ['Cliente', 'Bairro', 'Cobrança', 'Recebeu', 'Observação'],
-    pagos.map(c => [c.nome, b(c), R$(num(c.cob)) || c.cob, R$(num(c.pg)), obs(c)]),
-    ['Total recebido', '', '', brl(pagos.reduce((s,c) => s + (num(c.pg)||0), 0)), ''],
-    {columnStyles:{2:{halign:'right'}, 3:{halign:'right'}}});
-  const soOvo = ativos.filter(c => c.st==='F');
-  secao('SÓ DEIXOU OVO (sem cobrança hoje)', [104,174,235], ['Cliente', 'Bairro', 'Ovos que ficaram', 'Observação'],
-    soOvo.map(c => [c.nome, b(c), ovosTxt(c), obs(c)]), null);
-  const resto = cs.filter(c => c.fora || !c.st);
-  secao('NÃO VISITADOS OU SEM MARCAÇÃO', [180,172,160], ['Cliente', 'Bairro', 'Situação', 'Cobrança'],
-    resto.map(c => [c.nome, b(c), c.fora ? 'Não passei' : 'Sem marcação', R$(num(c.cob)) || c.cob]), null,
-    {columnStyles:{3:{halign:'right'}}});
+  const obs = c => [c.fora ? 'NÃO PASSEI' : '', c.obs2, c.obs1].filter(Boolean).join(' · ');
+  const corSt = d => { if(d.section==='body' && d.column.index===0 && typeof d.cell.raw === 'string') d.cell.styles.fillColor = COR[d.cell.raw] || [255,255,255]; };
+  const soma = (lst, f) => lst.reduce((s,c) => s + (f(c)||0), 0);
+  const locais = grupos();
+  // 1) resumo por local
+  secao('RESUMO POR LOCAL', [181,26,0], ['Local', 'Clientes', 'S', 'P', 'N', 'F', 'A cobrar', 'Recebido', 'Falta receber'],
+    locais.map(g => { const a = g.clientes.filter(c => !c.fora); const k = x => a.filter(c => c.st===x).length || '';
+      return [g.nome, a.length, k('S'), k('P'), k('N'), k('F'), brl(soma(a, c => num(c.cob))), brl(soma(a, c => num(c.pg))), brl(soma(a, falta))]; }),
+    ['TOTAL', ativos.length, conta('S'), conta('P'), conta('N'), conta('F'), brl(t.cob), brl(t.rec), brl(soma(ativos, falta))],
+    {columnStyles:{0:{fontStyle:'bold', textColor:[181,26,0]}, 1:{halign:'center'}, 2:{halign:'center'}, 3:{halign:'center'}, 4:{halign:'center'}, 5:{halign:'center'}, 6:{halign:'right'}, 7:{halign:'right'}, 8:{halign:'right'}},
+     didParseCell: d => { if(d.section==='head' && d.column.index>=2 && d.column.index<=5){ const k = ['S','P','N','F'][d.column.index-2]; d.cell.styles.fillColor = COR[k]; d.cell.styles.textColor = [33,24,15]; d.cell.styles.halign = 'center'; } }});
+  // 2) cada local, na ordem da planilha
+  doc.addPage(); y = 15;
+  for(const g of locais){
+    if(!g.clientes.length) continue;
+    const a = g.clientes.filter(c => !c.fora);
+    if(y > 235){ doc.addPage(); y = 15; }
+    secao(g.nome, [181,26,0], ['', 'Cliente', 'Ovos que ficaram', 'Cobrança', 'Recebeu', 'Deve', 'Observação'],
+      g.clientes.map(c => [c.fora ? '–' : c.st, c.nome, ovosTxt(c), R$(num(c.cob)) || c.cob, R$(num(c.pg)), R$(falta(c)), obs(c)]),
+      ['', 'Total de ' + g.nome, '', brl(soma(a, c => num(c.cob))), brl(soma(a, c => num(c.pg))), brl(soma(a, falta)), ''],
+      {corTitulo:[181,26,0], columnStyles:{0:{cellWidth:7, halign:'center', fontStyle:'bold'}, 1:{fontStyle:'bold', cellWidth:38}, 2:{cellWidth:38}, 3:{halign:'right'}, 4:{halign:'right'}, 5:{halign:'right', fontStyle:'bold'}},
+       didParseCell: d => { corSt(d); if(d.section==='body' && g.clientes[d.row.index] && g.clientes[d.row.index].fora) d.cell.styles.textColor = [150,140,128]; }});
+  }
+  // 3) quem precisa cobrar, por local
+  const corpoDev = [];
+  for(const g of locais){
+    const dv = g.clientes.filter(c => !c.fora && (c.st==='N' || c.st==='P'));
+    if(!dv.length) continue;
+    corpoDev.push([{content: g.nome, colSpan: 6, styles:{fillColor:[189,192,191], textColor:[181,26,0], fontStyle:'bold', halign:'center'}}]);
+    dv.forEach(c => corpoDev.push([c.st, c.nome, R$(num(c.cob)) || c.cob, R$(num(c.pg)), R$(falta(c)), obs(c)]));
+  }
+  if(corpoDev.length){ doc.addPage(); y = 15; }
+  secao('PRECISA COBRAR, POR LOCAL', [242,135,111], ['', 'Cliente', 'Cobrança', 'Recebeu', 'Ainda deve', 'Observação'], corpoDev,
+    ['', 'Total que falta', '', '', brl(soma(ativos, falta)), ''],
+    {columnStyles:{0:{cellWidth:7, halign:'center', fontStyle:'bold'}, 1:{fontStyle:'bold'}, 2:{halign:'right'}, 3:{halign:'right'}, 4:{halign:'right', fontStyle:'bold'}}, didParseCell: corSt});
+  // 4) despesas
   const desp = E.despesas.filter(d => num(d.valor));
   secao('DESPESAS DO DIA', [255,197,49], ['Item', 'Valor'],
     desp.map(d => [d.nome, brl(num(d.valor))]).concat([['BOLSA (dinheiro que voltou)', brl(t.bolsa)]]),
     ['Despesas + bolsa', brl(t.desp + t.bolsa)], {columnStyles:{1:{halign:'right'}}, tableWidth: 110});
-  // rota completa
-  const corpo = [];
-  for(const l of E.linhas){
-    if(l.tipo==='bairro'){ corpo.push([{content: l.nome, colSpan: 9, styles:{fillColor:[189,192,191], textColor:[181,26,0], fontStyle:'bold', halign:'center'}}]); continue; }
-    if(l.fora) continue;
-    corpo.push([l.st, l.nome, juntos(l,'ovo'), juntos(l,'qtd'), juntos(l,'preco'), R$(num(l.cob)) || l.cob, R$(num(l.pg)), R$(falta(l)), obs(l)]);
-  }
-  doc.addPage(); y = 15;
-  secao('ROTA COMPLETA, NA ORDEM DA PLANILHA', [33,24,15], ['', 'Cliente', 'Ovo', 'Qtd.', 'Preço', 'Cobrança', 'Recebeu', 'Deve', 'Obs.'], corpo,
-    ['', 'TOTAL', '', '', '', brl(t.cob), brl(t.rec), brl(totFalta), ''],
-    {styles:{fontSize:8, cellPadding:1.4, lineColor:[220,214,203], lineWidth:0.1, textColor:[33,24,15]},
-     columnStyles:{0:{cellWidth:7, halign:'center', fontStyle:'bold'}, 1:{fontStyle:'bold'}, 4:{halign:'right'}, 5:{halign:'right'}, 6:{halign:'right'}, 7:{halign:'right'}},
-     didParseCell: d => { if(d.section==='body' && d.column.index===0 && typeof d.cell.raw === 'string') d.cell.styles.fillColor = COR[d.cell.raw] || [255,255,255]; }});
   const n = doc.getNumberOfPages();
   for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110,98,83); doc.text(`${E.titulo} · página ${i} de ${n}`, W/2, 291, {align:'center'}); }
   return doc.output('blob');
 }
 function resumoTexto(){
-  const t = totais(); const cs = clientes().filter(c => !c.fora);
-  const lst = (k, fn) => cs.filter(c => c.st===k).map(fn).join('\n') || '-';
-  return `*Rota ${E.titulo}*\nA cobrar: ${brl(t.cob)}\nRecebido: ${brl(t.rec)}\nFalta receber: ${brl(Math.max(0,t.falta))}\nDespesas: ${brl(t.desp)}\nBolsa: ${brl(t.bolsa)}\n\n` +
-    `*Não pagaram (N):*\n${lst('N', c => `- ${c.nome}: deve ${brl(falta(c)||0)}${c.obs2 ? ' (' + c.obs2 + ')' : ''}`)}\n\n` +
-    `*Pagaram parte (P):*\n${lst('P', c => `- ${c.nome}: pagou ${brl(num(c.pg)||0)}, falta ${brl(falta(c)||0)}`)}\n\n` +
-    `*Pagaram tudo (S):*\n${lst('S', c => `- ${c.nome}: ${brl(num(c.pg)||0)}`)}\n\n` +
-    `*Só deixou ovo (F):*\n${lst('F', c => `- ${c.nome}${c.qtd ? ': ' + [c.ovo, c.qtd].filter(Boolean).join(' ') : ''}`)}`;
+  const t = totais();
+  const linha = c => {
+    if(c.fora) return `– ${c.nome}: não passei`;
+    if(!c.st) return `? ${c.nome}: sem marcação`;
+    if(c.st==='S') return `S ${c.nome}: pagou ${brl(num(c.pg)||0)}`;
+    if(c.st==='P') return `P ${c.nome}: pagou ${brl(num(c.pg)||0)}, falta ${brl(falta(c)||0)}`;
+    if(c.st==='N') return `N ${c.nome}: deve ${brl(falta(c)||0)}${c.obs2 ? ' (' + c.obs2 + ')' : ''}`;
+    return `F ${c.nome}: ficou ${ovosTxt(c) || 'ovo'}`;
+  };
+  const blocos = grupos().filter(g => g.clientes.length).map(g => `*${g.nome}*\n` + g.clientes.map(linha).join('\n')).join('\n\n');
+  return `*Rota ${E.titulo}*\nA cobrar: ${brl(t.cob)}\nRecebido: ${brl(t.rec)}\nFalta receber: ${brl(Math.max(0,t.falta))}\nDespesas: ${brl(t.desp)} · Bolsa: ${brl(t.bolsa)}\n(S pagou tudo · P pagou parte · N não pagou · F só deixou ovo)\n\n` + blocos;
 }
 
 /* ---------- avisos e confirmação ---------- */
