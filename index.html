@@ -116,6 +116,14 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
 .toast.on{display:block}
 .vazio{text-align:center;color:var(--mut);padding:30px 10px}
 .file{display:none}
+#fundo2{z-index:40}#conf{z-index:41}
+.item{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin-bottom:8px;background:var(--bg)}
+.item .campo{background:var(--card)}
+.itop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-weight:700}
+.mini{border:1px solid var(--line);background:var(--card);border-radius:99px;min-height:38px;padding:0 14px;font-size:14px}
+.chips.rolar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chips.rolar button{flex:none}
+.chips button.novo{border-style:dashed;color:var(--mut)}
+.item .g2 .lbl{margin-top:8px}
 .nota{font-size:13px;color:var(--mut)}
 </style>
 </head>
@@ -179,6 +187,15 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
       <button class="btn sec" id="exemplo" hidden>Usar a rota de exemplo (25/11)</button>
     </div>
     <div class="box">
+      <h3>Tipos de ovo</h3>
+      <p>Estes são os tipos que aparecem para escolher. Toque num tipo para tirar. Os tipos que vierem na planilha do patrão entram sozinhos.</p>
+      <div class="chips" id="tiposLista"></div>
+      <div class="g2" style="margin-top:10px;grid-template-columns:minmax(0,1fr) auto;align-items:center">
+        <input class="campo" id="tipoNovo" placeholder="Novo tipo, ex.: JUMBO" aria-label="Novo tipo de ovo">
+        <button class="btn" id="tipoAdd" style="margin:0;width:auto;padding:0 18px">Adicionar</button>
+      </div>
+    </div>
+    <div class="box">
       <h3>O que cada letra quer dizer</h3>
       <div class="leg">
         <div><span class="badge S">S</span>Pagou tudo o que tinha para cobrar</div>
@@ -227,7 +244,6 @@ function num(v){ // "1.810,50" "110" "110,5" -> número, ou null
 const brl = n => 'R$ ' + (Math.round((n||0)*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:2});
 const ST = {S:'Pagou tudo', P:'Pagou parte', N:'Não pagou', F:'Sem cobrança'};
 const OBS2 = ['FICOU','DEPOSITA','POR CONTA','PG'];
-const OVOS = ['EXT','ESP','1º'];
 const QTDS = ['1','2','3','5','6 cubas'];
 const DESP_PADRAO = ['CAFÉ','ALMOÇO','AGUA','FORMAS E CAIXAS','Coalhada','Messias','ROSA','OFICINA','PEDRO','SAMUEL','LUCAS'];
 
@@ -306,6 +322,67 @@ function falta(c){ // quanto o cliente ainda deve desta cobrança
 }
 function vazio(){ return {titulo:'Nenhuma rota aberta', linhas:[], despesas: DESP_PADRAO.map(nome => ({nome, valor:''})), bolsa:'', salvo: Date.now()}; }
 
+/* ---------- tipos de ovo e itens ---------- */
+const CHAVE_T = 'rotaOvos.tipos';
+const normTipo = t => limpa(t).toUpperCase().replace(/[°ª]/g,'º');
+function carregaTipos(){ try{ const t = JSON.parse(localStorage.getItem(CHAVE_T)); if(Array.isArray(t) && t.length) return t; }catch(e){} return ['EXT','ESP','1º','2º','3º','JUMBO','INDUSTRIAL']; }
+let TIPOS = carregaTipos();
+function salvaTipos(){ try{ localStorage.setItem(CHAVE_T, JSON.stringify(TIPOS)); }catch(e){} }
+function itensDe(c){
+  if(Array.isArray(c.itens) && c.itens.length) return c.itens;
+  const tira = x => limpa(x).replace(/^\./,'');
+  const ov = limpa(c.ovo).split('/').map(limpa).filter(Boolean);
+  let it;
+  if(ov.length > 1){
+    const q = tira(c.qtd).split('/'), pr = tira(c.preco).split('/');
+    it = ov.map((o,i) => ({ovo: normTipo(o), qtd: limpa(q[i]), preco: limpa(pr[i])}));
+  } else it = [{ovo: normTipo(ov[0] || ''), qtd: limpa(c.qtd), preco: limpa(c.preco)}];
+  c.itens = it; return it;
+}
+function sincroniza(c){ // grava os itens no formato da planilha: EXT/1º  .2/1  .212/208
+  const it = itensDe(c).filter(i => limpa(i.ovo) || limpa(i.qtd) || limpa(i.preco));
+  if(it.length <= 1){ const i = it[0] || {ovo:'', qtd:'', preco:''}; c.ovo = i.ovo; c.qtd = i.qtd; c.preco = i.preco; }
+  else { c.ovo = it.map(i => i.ovo).join('/'); c.qtd = '.' + it.map(i => i.qtd).join('/'); c.preco = '.' + it.map(i => i.preco).join('/'); }
+}
+function aprendeTipos(){
+  let mudou = false;
+  for(const c of clientes()) for(const i of itensDe(c)){ const t = normTipo(i.ovo); if(t && t.length <= 14 && !TIPOS.includes(t)){ TIPOS.push(t); mudou = true; } }
+  if(mudou) salvaTipos();
+}
+const precoTxt = p => num(p)!=null ? brl(num(p)) : limpa(p);
+const ovosTxt = c => itensDe(c).filter(i => i.ovo || i.qtd).map(i => [i.ovo, i.qtd, i.preco && ('× ' + precoTxt(i.preco))].filter(Boolean).join(' ')).join(' + ');
+const juntos = (c, k) => itensDe(c).map(i => k==='preco' ? precoTxt(i.preco) : limpa(i[k])).filter(Boolean).join(' / ');
+function desenhaTipos(){
+  $('#tiposLista').innerHTML = TIPOS.map(t => `<button data-rmtipo="${esc(t)}" aria-label="Tirar ${esc(t)}">${esc(t)} ×</button>`).join('') || '<span class="nota">Nenhum tipo. Adicione abaixo.</span>';
+}
+function itemHtml(it, k, n){
+  const tp = normTipo(it.ovo);
+  const lista = tp && !TIPOS.includes(tp) ? [tp, ...TIPOS] : TIPOS;
+  return `<div class="item">
+    <div class="itop"><span>${n > 1 ? 'Ovo ' + (k+1) : 'Tipo de ovo'}</span>${n > 1 ? `<button class="mini" data-rmitem="${k}">Tirar este</button>` : ''}</div>
+    <div class="chips rolar">${lista.map(t => `<button data-tipo="${esc(t)}" data-k="${k}" class="${tp===t?'on':''}">${esc(t)}</button>`).join('')}<button class="novo" data-novotipo="${k}">+ Novo tipo</button></div>
+    <div class="g2">
+      <div><label class="lbl" for="q${k}">Quantidade</label><input class="campo" id="q${k}" data-it="${k}" data-fi="qtd" value="${esc(it.qtd)}" placeholder="0"></div>
+      <div><label class="lbl" for="p${k}">Preço (R$)</label><input class="campo" id="p${k}" data-it="${k}" data-fi="preco" inputmode="decimal" value="${esc(it.preco)}" placeholder="0"></div>
+    </div>
+    <div class="chips" style="margin-top:8px">${QTDS.map(q => `<button data-qtd="${esc(q)}" data-k="${k}" class="${limpa(it.qtd).toUpperCase()===q.toUpperCase()?'on':''}">${esc(q)}</button>`).join('')}</div>
+  </div>`;
+}
+function novoTipo(k){
+  $('#confIn').innerHTML = `<div class="alca"></div><h3 style="margin:4px 0 10px">Novo tipo de ovo</h3>
+    <input class="campo" id="nt" placeholder="Ex.: JUMBO" autocapitalize="characters" aria-label="Nome do tipo">
+    <div class="fixo" style="position:static;margin-top:10px"><button class="btn sec" id="cNao">Cancelar</button><button class="btn" id="cSim">Adicionar</button></div>`;
+  $('#fundo2').classList.add('on'); $('#conf').classList.add('on'); setTimeout(() => $('#nt').focus(), 60);
+  const sai = () => { $('#fundo2').classList.remove('on'); $('#conf').classList.remove('on'); };
+  $('#cNao').onclick = sai; $('#fundo2').onclick = sai;
+  $('#cSim').onclick = () => {
+    const t = normTipo($('#nt').value); if(!t) return sai();
+    if(!TIPOS.includes(t)){ TIPOS.push(t); salvaTipos(); desenhaTipos(); }
+    const c = atual(); if(c && k != null){ itensDe(c)[k].ovo = t; sincroniza(c); salvar(); desenhaGaveta(); }
+    sai();
+  };
+}
+
 /* ---------- tela de clientes ---------- */
 function bairroDe(id){ let b=''; for(const l of E.linhas){ if(l.tipo==='bairro') b=l.nome; else if(l.id===id) return b; } return b; }
 function desenhaTopo(){
@@ -346,7 +423,7 @@ function desenhaLista(){
   $('#lista').innerHTML = html || '<div class="vazio">Nenhum cliente aqui.</div>';
 }
 function cartao(c){
-  const det = [c.ovo, c.qtd, num(c.preco)!=null ? brl(num(c.preco)) : c.preco].filter(Boolean).join(' · ');
+  const det = ovosTxt(c);
   const cob = num(c.cob), pg = num(c.pg);
   let val = '';
   if(c.fora) val = '<span>Não passei</span>';
@@ -391,16 +468,9 @@ function desenhaGaveta(){
     <div class="st4">${['S','P','N','F'].map(k => `<button data-st="${k}" class="${c.st===k?'on':''}"><span class="badge ${k}">${k}</span>${ST[k]}</button>`).join('')}</div>
     <label class="lbl" for="gPg">Quanto recebeu (R$)</label>
     <input class="campo" id="gPg" inputmode="decimal" value="${esc(c.pg)}" placeholder="0">
-    <span class="lbl">Ovo que deixou</span>
-    ${chipLinha('ovo', OVOS, c.ovo)}
-    <div class="g2" style="margin-top:8px">
-      <input class="campo" data-campo="ovo" value="${esc(c.ovo)}" placeholder="Tipo" aria-label="Tipo de ovo">
-      <input class="campo" data-campo="qtd" value="${esc(c.qtd)}" placeholder="Quantidade" aria-label="Quantidade">
-    </div>
-    <span class="lbl">Quantidade</span>
-    ${chipLinha('qtd', QTDS, c.qtd)}
-    <label class="lbl" for="gPreco">Preço (R$)</label>
-    <input class="campo" id="gPreco" data-campo="preco" inputmode="decimal" value="${esc(c.preco)}" placeholder="0">
+    <span class="lbl">Ovos que deixou</span>
+    ${itensDe(c).map((it, k, a) => itemHtml(it, k, a.length)).join('')}
+    <button class="add" data-acao="maisovo">+ Outro tipo de ovo para este cliente</button>
     <span class="lbl">Observação (OBS 2)</span>
     <div class="chips">${OBS2.map(o => `<button data-obs="${esc(o)}" class="${obsSel.includes(o)?'on':''}">${esc(o)}</button>`).join('')}</div>
     <label class="lbl" for="gObs1">Anotação (OBS 1)</label>
@@ -601,9 +671,8 @@ function gerarPdf(){
     ['Total recebido', '', '', brl(pagos.reduce((s,c) => s + (num(c.pg)||0), 0)), ''],
     {columnStyles:{2:{halign:'right'}, 3:{halign:'right'}}});
   const soOvo = ativos.filter(c => c.st==='F');
-  secao('SÓ DEIXOU OVO (sem cobrança hoje)', [104,174,235], ['Cliente', 'Bairro', 'Ovo', 'Qtd.', 'Preço', 'Observação'],
-    soOvo.map(c => [c.nome, b(c), c.ovo, c.qtd, R$(num(c.preco)) || c.preco, obs(c)]), null,
-    {columnStyles:{4:{halign:'right'}}});
+  secao('SÓ DEIXOU OVO (sem cobrança hoje)', [104,174,235], ['Cliente', 'Bairro', 'Ovos que ficaram', 'Observação'],
+    soOvo.map(c => [c.nome, b(c), ovosTxt(c), obs(c)]), null);
   const resto = cs.filter(c => c.fora || !c.st);
   secao('NÃO VISITADOS OU SEM MARCAÇÃO', [180,172,160], ['Cliente', 'Bairro', 'Situação', 'Cobrança'],
     resto.map(c => [c.nome, b(c), c.fora ? 'Não passei' : 'Sem marcação', R$(num(c.cob)) || c.cob]), null,
@@ -617,7 +686,7 @@ function gerarPdf(){
   for(const l of E.linhas){
     if(l.tipo==='bairro'){ corpo.push([{content: l.nome, colSpan: 9, styles:{fillColor:[189,192,191], textColor:[181,26,0], fontStyle:'bold', halign:'center'}}]); continue; }
     if(l.fora) continue;
-    corpo.push([l.st, l.nome, l.ovo, l.qtd, R$(num(l.preco)) || l.preco, R$(num(l.cob)) || l.cob, R$(num(l.pg)), R$(falta(l)), obs(l)]);
+    corpo.push([l.st, l.nome, juntos(l,'ovo'), juntos(l,'qtd'), juntos(l,'preco'), R$(num(l.cob)) || l.cob, R$(num(l.pg)), R$(falta(l)), obs(l)]);
   }
   doc.addPage(); y = 15;
   secao('ROTA COMPLETA, NA ORDEM DA PLANILHA', [33,24,15], ['', 'Cliente', 'Ovo', 'Qtd.', 'Preço', 'Cobrança', 'Recebeu', 'Deve', 'Obs.'], corpo,
@@ -656,7 +725,7 @@ function desenhaTudo(){
   const t = totais();
   $('#resumoEnv').textContent = `${E.titulo}: ${t.feitos} de ${t.n} clientes marcados. Recebido ${brl(t.rec)} de ${brl(t.cob)}.` + (t.feitos < t.n ? ` Ainda faltam ${t.n - t.feitos} clientes, mas você já pode baixar.` : '');
 }
-function usar(novo, msg){ E = novo; salvar(); desenhaDespesas(); desenhaTudo(); trocaTela('clientes'); window.scrollTo(0,0); if(msg) aviso(msg); }
+function usar(novo, msg){ E = novo; aprendeTipos(); desenhaTipos(); salvar(); desenhaDespesas(); desenhaTudo(); trocaTela('clientes'); window.scrollTo(0,0); if(msg) aviso(msg); }
 function trocaTela(t){
   document.querySelectorAll('.tela').forEach(s => s.classList.toggle('on', s.id==='t-'+t));
   document.querySelectorAll('nav.abas button').forEach(b => b.classList.toggle('on', b.dataset.t===t));
@@ -684,6 +753,13 @@ document.addEventListener('keydown', e => { if(e.key==='Escape' && aberto) fecha
 $('#gavIn').addEventListener('click', e => {
   const c = atual(); if(!c) return;
   const st = e.target.closest('[data-st]'); if(st) return marcarStatus(st.dataset.st);
+  const tp = e.target.closest('[data-tipo]');
+  if(tp){ const it = itensDe(c)[+tp.dataset.k]; it.ovo = normTipo(it.ovo)===tp.dataset.tipo ? '' : tp.dataset.tipo; sincroniza(c); salvar(); desenhaGaveta(); return; }
+  const qt = e.target.closest('[data-qtd]');
+  if(qt){ itensDe(c)[+qt.dataset.k].qtd = qt.dataset.qtd; sincroniza(c); salvar(); desenhaGaveta(); return; }
+  const nt = e.target.closest('[data-novotipo]'); if(nt) return novoTipo(+nt.dataset.novotipo);
+  const rm = e.target.closest('[data-rmitem]');
+  if(rm){ itensDe(c).splice(+rm.dataset.rmitem, 1); sincroniza(c); salvar(); desenhaGaveta(); return; }
   const ch = e.target.closest('[data-chip]');
   if(ch){ c[ch.dataset.chip] = ch.dataset.v; salvar(); desenhaGaveta(); return; }
   const ob = e.target.closest('[data-obs]');
@@ -698,6 +774,7 @@ $('#gavIn').addEventListener('click', e => {
   const k = a.dataset.acao;
   if(k==='fechar') fechar();
   else if(k==='proximo') proximo();
+  else if(k==='maisovo'){ itensDe(c).push({ovo:'', qtd:'', preco:''}); salvar(); desenhaGaveta(); }
   else if(k==='fora'){ c.fora = !c.fora; salvar(); desenhaGaveta(); }
   else if(k==='desmarcar'){ c.st=''; c.pg=''; c.obs2=''; salvar(); desenhaGaveta(); }
 });
@@ -711,6 +788,7 @@ $('#gavIn').addEventListener('input', e => {
     document.querySelectorAll('#gavIn [data-st]').forEach(x => x.classList.toggle('on', x.dataset.st===c.st));
     salvar(); desenhaTopo(); return;
   }
+  if(el.dataset.it != null){ itensDe(c)[+el.dataset.it][el.dataset.fi] = el.value; sincroniza(c); salvar(); return; }
   if(el.dataset.campo){ c[el.dataset.campo] = el.value; salvar(); }
 });
 $('#despLista').addEventListener('input', e => {
@@ -738,7 +816,7 @@ $('#arq').addEventListener('change', async e => {
 });
 $('#exemplo').addEventListener('click', () => perguntar('Trocar a rota atual pela rota de exemplo do dia 25/11?', 'Usar exemplo', () => usar(montarDeLinhas(EXEMPLO.titulo, EXEMPLO.linhas, EXEMPLO.desp), 'Rota de exemplo carregada.')));
 $('#limpar').addEventListener('click', () => perguntar('Apagar todas as marcações desta rota?', 'Apagar', () => {
-  for(const c of clientes()){ c.st=''; c.pg=''; c.obs2=''; c.obs1=''; c.fora=false; if(c.orig) Object.assign(c, c.orig); }
+  for(const c of clientes()){ c.st=''; c.pg=''; c.obs2=''; c.obs1=''; c.fora=false; if(c.orig) Object.assign(c, c.orig); delete c.itens; }
   E.despesas.forEach(d => d.valor=''); E.bolsa='';
   usar(E, 'Marcações apagadas.');
 }));
@@ -746,6 +824,11 @@ $('#limpar').addEventListener('click', () => perguntar('Apagar todas as marcaç�
 /* início */
 E = carregarLocal() || (EXEMPLO ? montarDeLinhas(EXEMPLO.titulo, EXEMPLO.linhas, EXEMPLO.desp) : vazio());
 if(EXEMPLO) $('#exemplo').hidden = false;
+aprendeTipos(); desenhaTipos();
+$('#tiposLista').addEventListener('click', e => { const b = e.target.closest('[data-rmtipo]'); if(!b) return; TIPOS = TIPOS.filter(t => t !== b.dataset.rmtipo); salvaTipos(); desenhaTipos(); aviso('Tipo ' + b.dataset.rmtipo + ' tirado da lista.'); });
+const addTipo = () => { const t = normTipo($('#tipoNovo').value); if(!t) return; if(!TIPOS.includes(t)){ TIPOS.push(t); salvaTipos(); } $('#tipoNovo').value = ''; desenhaTipos(); aviso('Tipo ' + t + ' adicionado.'); };
+$('#tipoAdd').addEventListener('click', addTipo);
+$('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 desenhaDespesas(); desenhaTudo();
 (async () => {
