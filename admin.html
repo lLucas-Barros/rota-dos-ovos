@@ -358,6 +358,8 @@ function novoTipo(k){
 }
 
 const r2 = n => Math.round((n||0)*100)/100;
+const SIT = {S:'Pagou', P:'Por conta', N:'Não pagou', F:'Só ovo', A:'À vista'}; // o que o patrão vê no lugar das letras
+const sitDe = c => c.fora ? 'Não passou' : (SIT[c.st] || 'Sem marcação');
 const qtdNum = q => /cuba/i.test(q || '') ? 1 : num(q);
 function valorOvos(c){ let v = 0; for(const i of itensDe(c)){ const q = qtdNum(i.qtd), p = num(i.preco); if(q != null && p != null) v += q*p; } return r2(v); }
 const notaHoje = c => c.recusou ? 0 : valorOvos(c);
@@ -517,6 +519,7 @@ function gerarPdf(){
   const cs = clientes();
   const ativos = cs.filter(c => !c.fora);
   const COR = {S:[123,203,106], N:[242,135,111], P:[255,233,77], F:[104,174,235], A:[183,156,240]};
+  const CORP = {}; for(const k in SIT) CORP[SIT[k]] = COR[k];
   const agora = new Date();
   const quando = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   // cabeçalho
@@ -539,10 +542,6 @@ function gerarPdf(){
   doc.text(`Clientes: ${conta('S')} pagaram · ${conta('P')} por conta · ${conta('N')} não pagaram · ${conta('F')} só ovo · ${conta('A')} à vista` + (semMarca ? ` · ${semMarca} sem marcação` : '') + (fora ? ` · ${fora} não visitados` : ''), M, 57, {maxWidth: W-2*M});
   const dif = Math.round((t.desp + t.bolsa - t.rec)*100)/100;
   doc.text(`Recebido: ${brl(t.rec)}   -   Despesas: ${brl(t.desp)}   =   Líquido para entregar: ${brl(t.bolsa)}`, M, 63, {maxWidth: W-2*M});
-  // legenda das cores
-  const leg = [['S','pagou tudo'],['P','pagou parte'],['N','não pagou'],['F','só deixou ovo'],['A','à vista']];
-  let lx = M; doc.setFontSize(9);
-  leg.forEach(([k, txt]) => { doc.setFillColor(...COR[k]); doc.rect(lx, 66.5, 5, 4, 'F'); doc.setTextColor(33,24,15); doc.setFont('helvetica','bold'); doc.text(k, lx+1.3, 69.7); doc.setFont('helvetica','normal'); doc.text(txt, lx+6.5, 69.7); lx += 8 + doc.getTextWidth(txt) + 6; });
   let y = 77;
   const secao = (titulo, cor, head, body, foot, extra={}) => {
     if(!body.length) return;
@@ -558,15 +557,15 @@ function gerarPdf(){
     y = doc.lastAutoTable.finalY + 9;
   };
   const obs = c => [c.fora ? 'NÃO PASSEI' : '', c.obs2, c.obs1].filter(Boolean).join(' · ');
-  const corSt = d => { if(d.section==='body' && d.column.index===0 && typeof d.cell.raw === 'string') d.cell.styles.fillColor = COR[d.cell.raw] || [255,255,255]; };
+  const corSt = d => { if(d.section==='body' && d.column.index===0 && typeof d.cell.raw === 'string') d.cell.styles.fillColor = CORP[d.cell.raw] || [255,255,255]; };
   const soma = (lst, f) => lst.reduce((s,c) => s + (f(c)||0), 0);
   const locais = grupos();
   // 1) resumo por local
-  secao('RESUMO POR LOCAL', [181,26,0], ['Local', 'Clientes', 'S', 'P', 'N', 'F', 'A', 'A cobrar', 'Recebido', 'Falta receber'],
+  secao('RESUMO POR LOCAL', [181,26,0], ['Local', 'Clientes', SIT.S, SIT.P, SIT.N, SIT.F, SIT.A, 'A cobrar', 'Recebido', 'Falta receber'],
     locais.map(g => { const a = g.clientes.filter(c => !c.fora); const k = x => a.filter(c => c.st===x).length || '';
       return [g.nome, a.length, k('S'), k('P'), k('N'), k('F'), k('A'), brl(soma(a, c => num(c.cob))), brl(soma(a, c => num(c.pg))), brl(soma(a, falta))]; }),
     ['TOTAL', ativos.length, conta('S'), conta('P'), conta('N'), conta('F'), conta('A'), brl(t.cob), brl(t.rec), brl(soma(ativos, falta))],
-    {columnStyles:{0:{fontStyle:'bold', textColor:[181,26,0]}, 1:{halign:'center'}, 2:{halign:'center'}, 3:{halign:'center'}, 4:{halign:'center'}, 5:{halign:'center'}, 6:{halign:'center'}, 7:{halign:'right'}, 8:{halign:'right'}, 9:{halign:'right'}},
+    {columnStyles:{0:{fontStyle:'bold', textColor:[181,26,0], cellWidth:34}, 1:{halign:'center'}, 2:{halign:'center'}, 3:{halign:'center'}, 4:{halign:'center'}, 5:{halign:'center'}, 6:{halign:'center'}, 7:{halign:'right'}, 8:{halign:'right'}, 9:{halign:'right'}},
      didParseCell: d => { if(d.section==='head' && d.column.index>=2 && d.column.index<=6){ const k = ['S','P','N','F','A'][d.column.index-2]; d.cell.styles.fillColor = COR[k]; d.cell.styles.textColor = [33,24,15]; d.cell.styles.halign = 'center'; } }});
   // 2) cada local, na ordem da planilha
   doc.addPage(); y = 15;
@@ -574,10 +573,10 @@ function gerarPdf(){
     if(!g.clientes.length) continue;
     const a = g.clientes.filter(c => !c.fora);
     if(y > 235){ doc.addPage(); y = 15; }
-    secao(g.nome, [181,26,0], ['', 'Cliente', 'Ovos que ficaram', 'Cobrança', 'Recebeu', 'Deve', 'Observação'],
-      g.clientes.map(c => [c.fora ? '–' : c.st, c.nome, ovosTxt(c), R$(num(c.cob)) || c.cob, R$(num(c.pg) || null), R$(falta(c)), obs(c)]),
+    secao(g.nome, [181,26,0], ['Situação', 'Cliente', 'Ovos que ficaram', 'Cobrança', 'Recebeu', 'Deve', 'Observação'],
+      g.clientes.map(c => [sitDe(c), c.nome, ovosTxt(c), R$(num(c.cob)) || c.cob, R$(num(c.pg) || null), R$(falta(c)), obs(c)]),
       ['', 'Total de ' + g.nome, '', brl(soma(a, c => num(c.cob))), brl(soma(a, c => num(c.pg))), brl(soma(a, falta)), ''],
-      {corTitulo:[181,26,0], columnStyles:{0:{cellWidth:7, halign:'center', fontStyle:'bold'}, 1:{fontStyle:'bold', cellWidth:38}, 2:{cellWidth:38}, 3:{halign:'right'}, 4:{halign:'right'}, 5:{halign:'right', fontStyle:'bold'}},
+      {corTitulo:[181,26,0], columnStyles:{0:{cellWidth:19, halign:'center', fontStyle:'bold', fontSize:7}, 1:{fontStyle:'bold', cellWidth:34}, 2:{cellWidth:32}, 3:{halign:'right'}, 4:{halign:'right'}, 5:{halign:'right', fontStyle:'bold'}},
        didParseCell: d => { corSt(d); if(d.section==='body' && g.clientes[d.row.index] && g.clientes[d.row.index].fora) d.cell.styles.textColor = [150,140,128]; }});
   }
   // 3) quem precisa cobrar, por local
@@ -586,12 +585,12 @@ function gerarPdf(){
     const dv = g.clientes.filter(c => !c.fora && (c.st==='N' || c.st==='P'));
     if(!dv.length) continue;
     corpoDev.push([{content: g.nome, colSpan: 6, styles:{fillColor:[189,192,191], textColor:[181,26,0], fontStyle:'bold', halign:'center'}}]);
-    dv.forEach(c => corpoDev.push([c.st, c.nome, R$(num(c.cob)) || c.cob, R$(num(c.pg) || null), R$(falta(c)), obs(c)]));
+    dv.forEach(c => corpoDev.push([sitDe(c), c.nome, R$(num(c.cob)) || c.cob, R$(num(c.pg) || null), R$(falta(c)), obs(c)]));
   }
   if(corpoDev.length){ doc.addPage(); y = 15; }
-  secao('PRECISA COBRAR, POR LOCAL', [242,135,111], ['', 'Cliente', 'Cobrança', 'Recebeu', 'Ainda deve', 'Observação'], corpoDev,
+  secao('PRECISA COBRAR, POR LOCAL', [242,135,111], ['Situação', 'Cliente', 'Cobrança', 'Recebeu', 'Ainda deve', 'Observação'], corpoDev,
     ['', 'Total que falta', '', '', brl(soma(ativos, falta)), ''],
-    {columnStyles:{0:{cellWidth:7, halign:'center', fontStyle:'bold'}, 1:{fontStyle:'bold'}, 2:{halign:'right'}, 3:{halign:'right'}, 4:{halign:'right', fontStyle:'bold'}}, didParseCell: corSt});
+    {columnStyles:{0:{cellWidth:19, halign:'center', fontStyle:'bold', fontSize:7}, 1:{fontStyle:'bold'}, 2:{halign:'right'}, 3:{halign:'right'}, 4:{halign:'right', fontStyle:'bold'}}, didParseCell: corSt});
   // 4) despesas
   const desp = E.despesas.filter(d => num(d.valor));
   secao('DESPESAS DO DIA', [255,197,49], ['Item', 'Valor'],
@@ -604,17 +603,17 @@ function gerarPdf(){
 function resumoTexto(){
   const t = totais();
   const linha = c => {
-    if(c.fora) return `– ${c.nome}: não passei`;
+    if(c.fora) return `➖ ${c.nome}: não passei`;
     const nq = c.recusou ? ' · NÃO QUIS O PEDIDO' : '';
-    if(!c.st) return `? ${c.nome}: sem marcação${nq}`;
-    if(c.st==='S') return `S ${c.nome}: pagou ${brl(num(c.pg)||0)}${nq}`;
-    if(c.st==='P') return `P ${c.nome}: pagou ${brl(num(c.pg)||0)}, falta ${brl(falta(c)||0)}${nq}`;
-    if(c.st==='N') return `N ${c.nome}: deve ${brl(falta(c)||0)}${c.obs2 ? ' (' + c.obs2 + ')' : ''}`;
-    if(c.st==='A') return `A ${c.nome}: pagou ${brl(num(c.pg)||0)} à vista${nq}`;
-    return c.recusou ? `F ${c.nome}: não quis o pedido` : `F ${c.nome}: ficou ${ovosTxt(c) || 'ovo'}`;
+    if(!c.st) return `⚪ ${c.nome}: sem marcação${nq}`;
+    if(c.st==='S') return `✅ ${c.nome}: pagou ${brl(num(c.pg)||0)}${nq}`;
+    if(c.st==='P') return `🟡 ${c.nome}: pagou ${brl(num(c.pg)||0)}, falta ${brl(falta(c)||0)}${nq}`;
+    if(c.st==='N') return `🔴 ${c.nome}: deve ${brl(falta(c)||0)}${c.obs2 ? ' (' + c.obs2 + ')' : ''}`;
+    if(c.st==='A') return `🟣 ${c.nome}: pagou ${brl(num(c.pg)||0)} à vista${nq}`;
+    return c.recusou ? `🔵 ${c.nome}: não quis o pedido` : `🔵 ${c.nome}: ${ovosTxt(c) ? 'ficou ' + ovosTxt(c) : 'sem pedido'}`;
   };
   const blocos = grupos().filter(g => g.clientes.length).map(g => `*${g.nome}*\n` + g.clientes.map(linha).join('\n')).join('\n\n');
-  return `*Rota ${E.titulo}*\nA cobrar: ${brl(t.cob)}\nRecebido: ${brl(t.rec)}\nFalta receber: ${brl(Math.max(0,t.falta))}\nDespesas: ${brl(t.desp)}\n*Líquido para entregar: ${brl(t.bolsa)}*\n(S pagou tudo · P pagou parte · N não pagou · F só deixou ovo · A pagou à vista)\n\n` + blocos;
+  return `*Rota ${E.titulo}*\nA cobrar: ${brl(t.cob)}\nRecebido: ${brl(t.rec)}\nFalta receber: ${brl(Math.max(0,t.falta))}\nDespesas: ${brl(t.desp)}\n*Líquido para entregar: ${brl(t.bolsa)}*\n(✅ pagou · 🟡 por conta · 🔴 não pagou · 🔵 só ovo · 🟣 à vista)\n\n` + blocos;
 }
 
 
@@ -905,7 +904,7 @@ function telaRelatorio(r){
     let h = `<button class="voltar" data-ac="rotas">‹ Rotas</button>
       <div class="box"><h3>${esc(r.titulo)}</h3><p>Resultado aberto em ${esc(new Date(r.voltou || Date.now()).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}))}</p>
       <div class="kpi"><div><small>A cobrar</small><b>${esc(brl(t.cob))}</b></div><div><small>Recebido</small><b class="verde">${esc(brl(t.rec))}</b></div><div><small>Falta</small><b class="deve">${esc(brl(Math.max(0, t.falta)))}</b></div></div>
-      <div class="leg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><span class="badge S">S</span>${k('S')} pagaram tudo</div><div><span class="badge P">P</span>${k('P')} pagaram parte</div><div><span class="badge N">N</span>${k('N')} não pagaram</div><div><span class="badge F">F</span>${k('F')} só ovo</div><div><span class="badge A">A</span>${k('A')} à vista</div></div>
+      <div class="leg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><span class="badge S" style="width:22px;height:22px"></span>${k('S')} pagaram tudo</div><div><span class="badge P" style="width:22px;height:22px"></span>${k('P')} pagaram parte</div><div><span class="badge N" style="width:22px;height:22px"></span>${k('N')} não pagaram</div><div><span class="badge F" style="width:22px;height:22px"></span>${k('F')} só ovo</div><div><span class="badge A" style="width:22px;height:22px"></span>${k('A')} à vista</div></div>
       <p style="margin-top:12px">Recebido ${esc(brl(t.rec))} − despesas ${esc(brl(t.desp))} = <b>líquido para entregar ${esc(brl(t.bolsa))}</b></p>
       <button class="btn" data-ac="pdf">Baixar relatório (PDF)</button>
       <button class="btn sec" data-ac="xlsx">Baixar planilha (Excel)</button>
@@ -920,7 +919,7 @@ function telaRelatorio(r){
     for(const g of gs){
       const a = g.clientes.filter(c => !c.fora);
       h += `<details class="loc"><summary>${esc(g.nome)}<span>${esc(brl(a.reduce((x,c) => x + (num(c.pg)||0), 0)))} de ${esc(brl(a.reduce((x,c) => x + (num(c.cob)||0), 0)))}</span></summary>
-        ${g.clientes.map(c => `<div class="linha"><span style="display:flex;gap:10px;align-items:center"><span class="badge ${esc(c.st)}" style="width:34px;height:34px;font-size:15px;flex:none">${esc(c.fora ? '–' : (c.st || '?'))}</span><span><b style="white-space:normal">${esc(c.nome)}</b><br><span class="nota">${esc([ovosTxt(c), c.obs2, c.obs1, c.fora ? 'NÃO PASSOU' : ''].filter(Boolean).join(' · '))}</span></span></span>
+        ${g.clientes.map(c => `<div class="linha"><span style="display:flex;gap:10px;align-items:center"><span class="badge ${esc(c.st)}" style="width:auto;height:auto;min-width:78px;padding:5px 8px;font-size:12px;border-radius:8px;flex:none">${esc(sitDe(c))}</span><span><b style="white-space:normal">${esc(c.nome)}</b><br><span class="nota">${esc([ovosTxt(c), c.obs2, c.obs1, c.fora ? 'NÃO PASSOU' : ''].filter(Boolean).join(' · '))}</span></span></span>
           <span style="text-align:right;font-size:14px">${num(c.pg) ? 'pagou ' + esc(brl(num(c.pg))) : ''}${falta(c) ? `<br><b class="deve">deve ${esc(brl(falta(c)))}</b>` : ''}</span></div>`).join('')}</details>`;
     }
     return h;
@@ -960,7 +959,7 @@ function telaAjustes(){
       <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 12. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 13. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" data-ac="atualizar">Atualizar o app agora</button>
     </div>
     <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
@@ -1020,7 +1019,7 @@ function gavetaCliente(id){
     ${itensEditor(c.itens)}
     <label class="lbl" for="cObs">Anotação</label><input class="campo" id="cObs" data-cc="obs" value="${esc(c.obs || '')}">
     <span class="lbl">Histórico</span>
-    ${h.length ? h.map(x => `<div class="linha"><span><b style="white-space:normal">${esc(x.rota)}</b><br><span class="nota">${esc(x.ovos || '')}</span></span><span style="text-align:right;font-size:14px"><span class="badge ${esc(x.st)}" style="width:30px;height:30px;font-size:14px;display:inline-grid">${esc(x.st || '?')}</span><br>${x.pg ? 'pagou ' + esc(brl(x.pg)) : ''}${x.falta ? ' deve ' + esc(brl(x.falta)) : ''}</span></div>`).join('') : '<p class="nota">Ainda sem rotas que voltaram.</p>'}
+    ${h.length ? h.map(x => `<div class="linha"><span><b style="white-space:normal">${esc(x.rota)}</b><br><span class="nota">${esc(x.ovos || '')}</span></span><span style="text-align:right;font-size:14px"><span class="badge ${esc(x.st)}" style="width:auto;height:auto;padding:4px 8px;font-size:12px;border-radius:8px;display:inline-grid">${esc(x.st === '–' ? 'Não passou' : (SIT[x.st] || 'Sem marcação'))}</span><br>${x.pg ? 'pagou ' + esc(brl(x.pg)) : ''}${x.falta ? ' deve ' + esc(brl(x.falta)) : ''}</span></div>`).join('') : '<p class="nota">Ainda sem rotas que voltaram.</p>'}
     <button class="btn sec" data-ac="ativo">${c.ativo === false ? 'Voltar a entrar nas rotas' : 'Tirar das próximas rotas'}</button>
     <button class="btn perigo" data-ac="apagarcli">Apagar cliente</button>
     <div class="fixo" style="grid-template-columns:1fr"><button class="btn" data-ac="fechar">Pronto</button></div>`);
@@ -1200,7 +1199,7 @@ desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '12';
+const VERSAO = '13';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
