@@ -271,19 +271,16 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
       <button class="btn sec" id="mudaData">Corrigir a data da rota</button>
       <button class="btn perigo" id="excluirRota">Excluir esta rota</button>
     </div>
-    <div class="box">
-      <h3>Nova rota</h3>
-      <p>Abra aqui a rota que o administrador mandou (arquivo ROTA) ou a planilha do patrão (Numbers, Excel ou CSV). Os clientes aparecem na hora, separados por local.</p>
-      <button class="btn" id="abrir">Abrir planilha do patrão</button>
-      <input class="file" type="file" id="arq" accept=".numbers,.nmbtemplate,.json,application/json,.xlsx,.xls,.csv,application/vnd.apple.numbers,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*">
-      <p class="nota">Uma planilha já preenchida também abre: o que estava marcado continua marcado.</p>
+    <div hidden>
+      <button class="btn" hidden id="abrir">Abrir planilha do patrão</button>
       <button class="btn sec" id="exemplo" hidden>Usar a rota de exemplo (25/11)</button>
     </div>
+    <input class="file" type="file" id="arq" accept=".numbers,.nmbtemplate,.json,application/json,.xlsx,.xls,.csv,application/vnd.apple.numbers,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*">
     <div class="box">
       <h3>Segurança da rota</h3>
       <p>Tudo o que você marca é gravado no celular na mesma hora, com ou sem internet. O app também guarda sozinho cópias da rota ao longo do dia.</p>
       <button class="btn" id="guardarCopia">Guardar uma cópia agora</button>
-      <p class="nota">Salve em Arquivos ou mande para você mesmo no WhatsApp. A cópia abre de volta aqui em "Abrir planilha do patrão", com tudo marcado.</p>
+      <p class="nota">Salve em Arquivos ou mande para você mesmo no WhatsApp. A cópia abre de volta em "Abrir planilha do patrão" (na tela de clientes, quando não há rota aberta), com tudo marcado.</p>
       <span class="lbl">Última cópia automática</span>
       <div id="copias"><p class="nota">Nenhuma cópia ainda.</p></div>
     </div>
@@ -314,7 +311,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 27. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 28. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -1481,7 +1478,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '27';
+const VERSAO = '28';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
