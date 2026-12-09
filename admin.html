@@ -67,6 +67,11 @@ h2.bairro span{color:var(--mut);font-weight:600;font-size:13px}
 .linhaCli{position:relative;margin-bottom:8px;border-radius:14px;overflow:hidden}
 .linhaCli .cli{margin:0;position:relative;z-index:1;transition:transform .2s ease;touch-action:pan-y}
 .linhaCli.arrastando .cli{transition:none}
+.linhaCli .cli{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.linhaCli.levantado{overflow:visible;z-index:5}
+.linhaCli.levantado .cli{transition:none;box-shadow:0 12px 28px rgba(0,0,0,.35);outline:2px solid var(--gema)}
+.linhaCli.levantado .xcli{visibility:hidden}
+#lista.ordenando .linhaCli:not(.levantado) .cli{transition:transform .15s}
 .linhaCli.aberta .cli{transform:translateX(-80px)}
 .xcli{position:absolute;right:0;top:0;bottom:0;width:80px;border:0;background:#D93A2B;color:#fff;font-size:30px;font-weight:800;line-height:1;padding:0 0 0 6px}
 .cli.cliVazio{background:repeating-linear-gradient(-45deg,var(--card) 0 10px,color-mix(in srgb,var(--N) 10%,var(--card)) 10px 20px);border:1.5px dashed var(--N);border-left:6px solid var(--N)}
@@ -982,7 +987,7 @@ function telaAjustes(){
       <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 16. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 17. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" data-ac="atualizar">Atualizar o app agora</button>
     </div>
     <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
@@ -1222,7 +1227,7 @@ desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '16';
+const VERSAO = '17';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';

@@ -67,6 +67,11 @@ h2.bairro span{color:var(--mut);font-weight:600;font-size:13px}
 .linhaCli{position:relative;margin-bottom:8px;border-radius:14px;overflow:hidden}
 .linhaCli .cli{margin:0;position:relative;z-index:1;transition:transform .2s ease;touch-action:pan-y}
 .linhaCli.arrastando .cli{transition:none}
+.linhaCli .cli{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.linhaCli.levantado{overflow:visible;z-index:5}
+.linhaCli.levantado .cli{transition:none;box-shadow:0 12px 28px rgba(0,0,0,.35);outline:2px solid var(--gema)}
+.linhaCli.levantado .xcli{visibility:hidden}
+#lista.ordenando .linhaCli:not(.levantado) .cli{transition:transform .15s}
 .linhaCli.aberta .cli{transform:translateX(-80px)}
 .xcli{position:absolute;right:0;top:0;bottom:0;width:80px;border:0;background:#D93A2B;color:#fff;font-size:30px;font-weight:800;line-height:1;padding:0 0 0 6px}
 .cli.cliVazio{background:repeating-linear-gradient(-45deg,var(--card) 0 10px,color-mix(in srgb,var(--N) 10%,var(--card)) 10px 20px);border:1.5px dashed var(--N);border-left:6px solid var(--N)}
@@ -272,7 +277,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 16. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 17. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -1043,6 +1048,63 @@ function trocaTela(t){
 document.querySelector('nav.abas').addEventListener('click', e => { const b = e.target.closest('button'); if(b) trocaTela(b.dataset.t); });
 $('#busca').addEventListener('input', desenhaLista);
 $('#filtros').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; filtro = b.dataset.f; desenhaFiltros(); desenhaLista(); });
+/* segurar o cliente e arrastar para cima ou para baixo muda a ordem dentro do local */
+function ativaOrdem(box){
+  let timer = null, ini = null, linha = null, pega = 0, solto = 0, rolar = null;
+  const vizinho = (el, dir) => { const v = dir < 0 ? el.previousElementSibling : el.nextElementSibling; return v && v.classList.contains('linhaCli') ? v : null; };
+  const posiciona = y => {
+    const cli = linha.querySelector('.cli');
+    cli.style.transform = '';
+    let base = linha.getBoundingClientRect().top, quer = y - pega;
+    const p = vizinho(linha, -1), n = vizinho(linha, 1);
+    if(p){ const r = p.getBoundingClientRect(); if(quer < r.top + r.height/2){ linha.parentNode.insertBefore(linha, p); base = linha.getBoundingClientRect().top; } }
+    if(n){ const r = n.getBoundingClientRect(); if(quer + linha.offsetHeight > r.top + r.height/2){ linha.parentNode.insertBefore(n, linha); base = linha.getBoundingClientRect().top; } }
+    cli.style.transform = `translateY(${quer - base}px) scale(1.03)`;
+  };
+  const cancela = () => { clearTimeout(timer); timer = null; };
+  box.addEventListener('touchstart', e => {
+    const l = e.target.closest('.linhaCli');
+    if(!l || e.target.closest('.xcli') || l.classList.contains('aberta') || e.touches.length > 1) return;
+    const t = e.touches[0]; ini = {x: t.clientX, y: t.clientY}; cancela();
+    timer = setTimeout(() => {
+      timer = null; linha = l; pega = ini.y - l.getBoundingClientRect().top;
+      l.classList.add('levantado'); box.classList.add('ordenando');
+      if(navigator.vibrate) navigator.vibrate(30);
+    }, 450);
+  }, {passive:true});
+  box.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if(timer && ini && (Math.abs(t.clientX - ini.x) > 8 || Math.abs(t.clientY - ini.y) > 8)) cancela();
+    if(!linha) return;
+    e.preventDefault();
+    const y = t.clientY;
+    clearInterval(rolar); rolar = null;
+    const passo = y > innerHeight - 140 ? 9 : y < 190 ? -9 : 0;
+    if(passo) rolar = setInterval(() => { scrollBy(0, passo); posiciona(y); }, 16);
+    posiciona(y);
+  }, {passive:false});
+  const fim = () => {
+    cancela(); clearInterval(rolar); rolar = null;
+    if(!linha) return;
+    const l = linha; linha = null; solto = Date.now();
+    l.classList.remove('levantado'); box.classList.remove('ordenando'); l.querySelector('.cli').style.transform = '';
+    // grava a nova ordem: só os clientes que estão na tela trocam de lugar entre si
+    const ids = [];
+    let a = l; while(vizinho(a, -1)) a = vizinho(a, -1);
+    for(let x = a; x; x = vizinho(x, 1)) ids.push(x.querySelector('.cli').dataset.id);
+    const pos = ids.map(id => E.linhas.findIndex(c => c.id === id)).filter(i => i >= 0).sort((m, n) => m - n);
+    const objs = ids.map(id => E.linhas.find(c => c.id === id)).filter(Boolean);
+    if(pos.length !== objs.length) return desenhaLista();
+    const antes = pos.map(i => E.linhas[i].id).join();
+    pos.forEach((i, k) => { E.linhas[i] = objs[k]; });
+    if(antes !== objs.map(c => c.id).join()){ salvar(); aviso('✓ Ordem salva'); }
+    desenhaLista();
+  };
+  box.addEventListener('touchend', fim); box.addEventListener('touchcancel', fim);
+  box.addEventListener('click', e => { if(Date.now() - solto < 500){ e.stopPropagation(); e.preventDefault(); } }, true);
+  box.addEventListener('contextmenu', e => { if(e.target.closest('.cli')) e.preventDefault(); });
+}
+ativaOrdem($('#lista'));
 ativaArrastar($('#lista'));
 $('#lista').addEventListener('click', e => {
   if(e.target.closest('[data-abrir]')) return $('#arq').click();
@@ -1176,7 +1238,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '16';
+const VERSAO = '17';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
