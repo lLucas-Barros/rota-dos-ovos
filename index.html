@@ -292,7 +292,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 20. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 21. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -772,7 +772,7 @@ function chipLinha(campo, opcoes, atual){
 }
 function contasHtml(c){
   const cob = num(c.cob), nota = notaHoje(c);
-  return `${cob ? `<div class="cCob"><span>Cobrança<br><span class="nota">${esc(c.pag || '')}</span></span><b class="verm">${esc(brl(cob))}</b></div>` : `<div class="cSem"><span>Cobrança<br><span class="nota">${esc(c.pag || '')}</span></span><b class="azul">nenhuma</b></div>`}
+  return `${cliNovo && !cob ? '' : cob ? `<div class="cCob"><span>Cobrança<br><span class="nota">${esc(c.pag || '')}</span></span><b class="verm">${esc(brl(cob))}</b></div>` : `<div class="cSem"><span>Cobrança<br><span class="nota">${esc(c.pag || '')}</span></span><b class="azul">nenhuma</b></div>`}
       <div><span>Nota de hoje<br><span class="nota">${c.recusou ? 'não quis o pedido' : esc(ovosTxt(c) || 'sem pedido')}</span></span><b>${nota ? esc(brl(nota)) : '–'}</b></div>
       ${cob && nota ? `<div class="cTot"><span>Total (cobrança + nota)</span><b>${esc(brl(r2(cob + nota)))}</b></div>` : ''}`;
 }
@@ -788,8 +788,30 @@ function atualizaContas(c){ // muda os valores de cima sem redesenhar os campos 
   const a = $('#gAtalhos'); if(a) a.innerHTML = atalhosHtml(c);
   atualizaFrase(c); desenhaTopo();
 }
+/* cliente novo: tela curta, só nome, pagamento, ovos e quanto pagou */
+function gavetaNovo(c){
+  const PAGS = [['PRAZO', 'Prazo'], ['AVISTA', 'À vista'], ['COBRAR', 'Cobrar']];
+  $('#gavIn').innerHTML = `
+    <div class="alca"></div>
+    <div class="gav-top"><div><div class="bai">${esc(bairroDe(c.id))}</div><h3>Cliente novo</h3></div><button class="x" data-acao="fechar" aria-label="Fechar">×</button></div>
+    <label class="lbl" for="gNm" style="font-size:16px">Nome do cliente</label>
+    <input class="campo" id="gNm" data-campo="nome" value="${esc(c.nome === 'CLIENTE NOVO' ? '' : c.nome)}" placeholder="Ex.: MERCADINHO DA ANA" autocapitalize="characters" autocomplete="off">
+    <span class="lbl" style="font-size:16px">Pagamento</span>
+    <div class="chips">${PAGS.map(([v, t]) => `<button data-chip="pag" data-v="${v}" class="${limpa(c.pag).toUpperCase() === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <span class="lbl" style="font-size:16px">E os ovos?</span>
+    ${itensDe(c).map((it, k, a) => itemHtml(it, k, a.length)).join('')}
+    <button class="add" data-acao="maisovo">+ Outro tipo de ovo para este cliente</button>
+    <div class="contas" id="gContas">${contasHtml(c)}</div>
+    <label class="lbl" for="gPg" style="font-size:16px">Quanto pagou agora?</label>
+    <div class="chips" id="gAtalhos" style="margin-bottom:8px">${atalhosHtml(c)}</div>
+    <input class="campo pg" id="gPg" inputmode="decimal" value="${esc(c.pg)}" placeholder="Deixe vazio se ainda não pagou">
+    <div id="frase">${fraseHtml(c)}</div>
+    ${avisouFechar && mudouCli() ? avisoFecharHtml : ''}
+    <div class="fixo"><button class="btn bverm" data-acao="fechar">${avisouFechar && mudouCli() ? 'Fechar sem salvar' : 'Fechar'}</button><button class="btn bverde" data-acao="salvar">Salvar</button></div>`;
+}
 function desenhaGaveta(){
   const c = clientes().find(x => x.id===aberto); if(!c) return;
+  if(cliNovo) return gavetaNovo(c);
   const obsSel = c.obs2.split('/').map(s => limpa(s).toUpperCase());
   $('#gavIn').innerHTML = `
     <div class="alca"></div>
@@ -1189,9 +1211,9 @@ $('#lista').addEventListener('click', e => {
   const n = e.target.closest('[data-novo]');
   if(n){
     let i = +n.dataset.novo + 1; while(i < E.linhas.length && E.linhas[i].tipo==='cliente') i++;
-    const novo = {tipo:'cliente', id:'n'+Date.now(), nome:'CLIENTE NOVO', ovo:'', qtd:'', preco:'', pag:'', cob:'', pg:'', rest:'', obs1:'', obs2:'', st:'', fora:false, orig:null};
+    const novo = {tipo:'cliente', id:'n'+Date.now(), nome:'CLIENTE NOVO', ovo:'', qtd:'', preco:'', pag:'PRAZO', cob:'', pg:'', rest:'', obs1:'', obs2:'', st:'', fora:false, orig:null};
     E.linhas.splice(i, 0, novo); salvar(); desenhaTudo(); abrir(novo.id, true);
-    setTimeout(() => { const d = $('#gavIn details'); if(d){ d.open = true; $('#gNm').select(); } }, 80);
+    setTimeout(() => $('#gNm')?.focus(), 120);
   }
 });
 $('#fundo').addEventListener('click', pedeFechar);
@@ -1222,7 +1244,7 @@ $('#gavIn').addEventListener('click', e => {
   const k = a.dataset.acao;
   if(k==='fechar') pedeFechar();
   else if(k==='proximo') proximo();
-  else if(k==='salvar'){ const nome = c.nome; salvar(); fechar(); aviso('✓ ' + nome + ' salvo'); }
+  else if(k==='salvar'){ if(!limpa(c.nome)) c.nome = 'CLIENTE NOVO'; c.nome = c.nome.toUpperCase(); const nome = c.nome; salvar(); fechar(); aviso('✓ ' + nome + ' salvo'); }
   else if(k==='maisovo'){ itensDe(c).push({ovo:'', qtd:'', preco:''}); salvar(); desenhaGaveta(); }
   else if(k==='fora'){ c.fora = !c.fora; salvar(); desenhaGaveta(); }
   else if(k==='deposita'){ c.deposita = !c.deposita; aplica(c); salvar(); atualizaFrase(c); }
@@ -1304,7 +1326,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '20';
+const VERSAO = '21';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
