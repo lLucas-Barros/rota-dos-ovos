@@ -498,11 +498,12 @@ function resumoTexto(){
   const t = totais();
   const linha = c => {
     if(c.fora) return `– ${c.nome}: não passei`;
-    if(!c.st) return `? ${c.nome}: sem marcação`;
-    if(c.st==='S') return `S ${c.nome}: pagou ${brl(num(c.pg)||0)}`;
-    if(c.st==='P') return `P ${c.nome}: pagou ${brl(num(c.pg)||0)}, falta ${brl(falta(c)||0)}`;
+    const nq = c.recusou ? ' · NÃO QUIS O PEDIDO' : '';
+    if(!c.st) return `? ${c.nome}: sem marcação${nq}`;
+    if(c.st==='S') return `S ${c.nome}: pagou ${brl(num(c.pg)||0)}${nq}`;
+    if(c.st==='P') return `P ${c.nome}: pagou ${brl(num(c.pg)||0)}, falta ${brl(falta(c)||0)}${nq}`;
     if(c.st==='N') return `N ${c.nome}: deve ${brl(falta(c)||0)}${c.obs2 ? ' (' + c.obs2 + ')' : ''}`;
-    return `F ${c.nome}: ficou ${ovosTxt(c) || 'ovo'}`;
+    return c.recusou ? `F ${c.nome}: não quis o pedido` : `F ${c.nome}: ficou ${ovosTxt(c) || 'ovo'}`;
   };
   const blocos = grupos().filter(g => g.clientes.length).map(g => `*${g.nome}*\n` + g.clientes.map(linha).join('\n')).join('\n\n');
   return `*Rota ${E.titulo}*\nA cobrar: ${brl(t.cob)}\nRecebido: ${brl(t.rec)}\nFalta receber: ${brl(Math.max(0,t.falta))}\nDespesas: ${brl(t.desp)} · Bolsa: ${brl(t.bolsa)}\n(S pagou tudo · P pagou parte · N não pagou · F só deixou ovo)\n\n` + blocos;

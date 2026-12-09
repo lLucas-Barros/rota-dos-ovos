@@ -534,6 +534,21 @@ function cartao(c){
 }
 
 /* ---------- gaveta do cliente ---------- */
+function obsDe(c, st){ // OBS 2 automática, mantendo o aviso de pedido recusado
+  const t = obsAuto(st, !!limpa(c.qtd) || !!limpa(c.ovo));
+  return c.recusou ? [t, 'NÃO QUIS'].filter(Boolean).join('/') : t;
+}
+function recusar(c){
+  c.pedido = itensDe(c).map(i => ({...i}));
+  c.itens = [{ovo:'', qtd:'', preco:''}]; sincroniza(c);
+  c.recusou = true;
+  c.obs2 = c.st ? obsDe(c, c.st) : 'NÃO QUIS';
+}
+function desfazRecusa(c){
+  if(c.pedido && c.pedido.length) c.itens = c.pedido;
+  delete c.pedido; c.recusou = false; sincroniza(c);
+  c.obs2 = c.st ? obsDe(c, c.st) : '';
+}
 function obsAuto(st, temOvo){
   const f = temOvo ? ['FICOU'] : [];
   if(st==='N') f.push('DEPOSITA');
@@ -567,8 +582,10 @@ function desenhaGaveta(){
     <label class="lbl" for="gPg">Quanto recebeu (R$)</label>
     <input class="campo" id="gPg" inputmode="decimal" value="${esc(c.pg)}" placeholder="0">
     <span class="lbl">Ovos que deixou</span>
-    ${itensDe(c).map((it, k, a) => itemHtml(it, k, a.length)).join('')}
+    ${c.recusou ? `<div class="item" style="border-color:var(--bairro)"><b style="color:var(--bairro)">Não quis o pedido</b><p class="nota" style="margin:4px 0 0">Nenhum ovo ficou.${c.pedido && ovosTxt({itens:c.pedido}) ? ' O pedido era: ' + esc(ovosTxt({itens:c.pedido})) + '.' : ''}</p></div>
+    <button class="btn sec" data-acao="desfazrecusa">Desfazer: ele ficou com o pedido</button>` : `${itensDe(c).map((it, k, a) => itemHtml(it, k, a.length)).join('')}
     <button class="add" data-acao="maisovo">+ Outro tipo de ovo para este cliente</button>
+    <button class="btn sec" data-acao="recusou" style="margin-top:8px">Cliente não quis o pedido</button>`}
     <span class="lbl">Observação (OBS 2)</span>
     <div class="chips">${OBS2.map(o => `<button data-obs="${esc(o)}" class="${obsSel.includes(o)?'on':''}">${esc(o)}</button>`).join('')}</div>
     <label class="lbl" for="gObs1">Anotação (OBS 1)</label>
@@ -592,7 +609,7 @@ function marcarStatus(k){
   c.st = k;
   if(k==='S' && !limpa(c.pg) && cob) c.pg = String(cob);
   if((k==='N' || k==='F') && limpa(c.pg) && !confirmaZerar) c.pg = c.pg; // mantém o que foi digitado
-  c.obs2 = obsAuto(k, temOvo);
+  c.obs2 = obsDe(c, k);
   salvar(); desenhaGaveta();
   if(k==='P') setTimeout(() => $('#gPg')?.focus(), 50);
 }
@@ -828,11 +845,12 @@ function resumoTexto(){
   const t = totais();
   const linha = c => {
     if(c.fora) return `– ${c.nome}: não passei`;
-    if(!c.st) return `? ${c.nome}: sem marcação`;
-    if(c.st==='S') return `S ${c.nome}: pagou ${brl(num(c.pg)||0)}`;
-    if(c.st==='P') return `P ${c.nome}: pagou ${brl(num(c.pg)||0)}, falta ${brl(falta(c)||0)}`;
+    const nq = c.recusou ? ' · NÃO QUIS O PEDIDO' : '';
+    if(!c.st) return `? ${c.nome}: sem marcação${nq}`;
+    if(c.st==='S') return `S ${c.nome}: pagou ${brl(num(c.pg)||0)}${nq}`;
+    if(c.st==='P') return `P ${c.nome}: pagou ${brl(num(c.pg)||0)}, falta ${brl(falta(c)||0)}${nq}`;
     if(c.st==='N') return `N ${c.nome}: deve ${brl(falta(c)||0)}${c.obs2 ? ' (' + c.obs2 + ')' : ''}`;
-    return `F ${c.nome}: ficou ${ovosTxt(c) || 'ovo'}`;
+    return c.recusou ? `F ${c.nome}: não quis o pedido` : `F ${c.nome}: ficou ${ovosTxt(c) || 'ovo'}`;
   };
   const blocos = grupos().filter(g => g.clientes.length).map(g => `*${g.nome}*\n` + g.clientes.map(linha).join('\n')).join('\n\n');
   return `*Rota ${E.titulo}*\nA cobrar: ${brl(t.cob)}\nRecebido: ${brl(t.rec)}\nFalta receber: ${brl(Math.max(0,t.falta))}\nDespesas: ${brl(t.desp)} · Bolsa: ${brl(t.bolsa)}\n(S pagou tudo · P pagou parte · N não pagou · F só deixou ovo)\n\n` + blocos;
@@ -906,7 +924,9 @@ $('#gavIn').addEventListener('click', e => {
   else if(k==='proximo') proximo();
   else if(k==='maisovo'){ itensDe(c).push({ovo:'', qtd:'', preco:''}); salvar(); desenhaGaveta(); }
   else if(k==='fora'){ c.fora = !c.fora; salvar(); desenhaGaveta(); }
-  else if(k==='desmarcar'){ c.st=''; c.pg=''; c.obs2=''; salvar(); desenhaGaveta(); }
+  else if(k==='recusou'){ recusar(c); salvar(); desenhaGaveta(); aviso('Pedido tirado. Marque ainda se ele pagou alguma coisa.'); }
+  else if(k==='desfazrecusa'){ desfazRecusa(c); salvar(); desenhaGaveta(); }
+  else if(k==='desmarcar'){ c.st=''; c.pg=''; c.obs2 = c.recusou ? 'NÃO QUIS' : ''; salvar(); desenhaGaveta(); }
 });
 $('#gavIn').addEventListener('input', e => {
   const c = atual(); if(!c) return;
@@ -914,7 +934,7 @@ $('#gavIn').addEventListener('input', e => {
   if(el.id==='gPg'){
     c.pg = el.value;
     const pg = num(el.value), cob = num(c.cob);
-    if(pg && cob && !c.st) { c.st = pg >= cob ? 'S' : 'P'; c.obs2 = obsAuto(c.st, !!limpa(c.qtd)); }
+    if(pg && cob && !c.st) { c.st = pg >= cob ? 'S' : 'P'; c.obs2 = obsDe(c, c.st); }
     document.querySelectorAll('#gavIn [data-st]').forEach(x => x.classList.toggle('on', x.dataset.st===c.st));
     salvar(); desenhaTopo(); return;
   }
@@ -952,7 +972,7 @@ $('#arq').addEventListener('change', async e => {
 $('#exemplo').addEventListener('click', () => perguntar('Trocar a rota atual pela rota de exemplo do dia 25/11?', 'Usar exemplo', async () => { if(clientes().some(c => c.st)) await fazCopia('antes do exemplo'); usar(montarDeLinhas(EXEMPLO.titulo, EXEMPLO.linhas, EXEMPLO.desp), 'Rota de exemplo carregada.'); }));
 $('#limpar').addEventListener('click', () => perguntar('Apagar todas as marcações desta rota? (Fica uma cópia guardada para voltar, se precisar.)', 'Apagar', async () => {
   await fazCopia('antes de limpar');
-  for(const c of clientes()){ c.st=''; c.pg=''; c.obs2=''; c.obs1=''; c.fora=false; if(c.orig) Object.assign(c, c.orig); delete c.itens; }
+  for(const c of clientes()){ c.st=''; c.pg=''; c.obs2=''; c.obs1=''; c.fora=false; if(c.orig) Object.assign(c, c.orig); delete c.itens; delete c.pedido; delete c.recusou; }
   E.despesas.forEach(d => d.valor=''); E.bolsa='';
   usar(E, 'Marcações apagadas.');
 }));
