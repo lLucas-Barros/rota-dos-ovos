@@ -176,7 +176,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
 <main class="wrap">
   <section class="tela on" id="t-clientes">
     <div class="busca">
-      <input id="busca" type="search" placeholder="Procurar cliente…" autocomplete="off">
+      <input id="busca" type="search" placeholder="Procurar cliente ou local…" autocomplete="off">
       <div class="filtros" id="filtros"></div>
     </div>
     <div id="lista"></div>
@@ -252,7 +252,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 14. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 15. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -629,7 +629,7 @@ function desenhaLista(){
   E.linhas.forEach((l, i) => {
     if(l.tipo==='bairro'){ fecha(); grupo = {nome:l.nome, idx:i}; itens = []; return; }
     if(grupo === null) grupo = {nome:'', idx:-1};
-    if(q && !norm(l.nome).includes(q)) return;
+    if(q && !norm(l.nome).includes(q) && !norm(grupo.nome).includes(q)) return; // procura pelo cliente ou pelo local
     if(filtro==='falta' && (l.st || l.fora)) return;
     if('SPNFA'.includes(filtro) && filtro.length===1 && l.st !== filtro) return;
     itens.push(l);
@@ -1156,7 +1156,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '14';
+const VERSAO = '15';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';

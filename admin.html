@@ -933,11 +933,11 @@ function telaRelatorio(r){
 function telaClientes(){
   const q = norm(busca);
   const s = saldos();
-  let html = `<div class="busca"><input id="busca" type="search" placeholder="Procurar cliente…" value="${esc(busca)}" autocomplete="off"></div>
+  let html = `<div class="busca"><input id="busca" type="search" placeholder="Procurar cliente ou local…" value="${esc(busca)}" autocomplete="off"></div>
     <div class="box" style="margin-top:4px"><button class="btn sec" data-ac="locais">Organizar locais (${A.locais.length})</button></div>`;
   if(!A.locais.length) html += `<div class="box vazio-box"><h3>Nenhum local ainda</h3><p>Importe a planilha antiga em Ajustes ou crie os locais.</p><button class="btn" data-ac="importar">Importar planilha antiga</button></div>`;
   for(const L of A.locais){
-    const cs = A.clientes.filter(c => c.localId === L.id && (!q || norm(c.nome).includes(q)));
+    const cs = A.clientes.filter(c => c.localId === L.id && (!q || norm(c.nome).includes(q) || norm(L.nome).includes(q)));
     if(q && !cs.length) continue;
     html += `<h2 class="bairro">${esc(L.nome)}<span>${cs.length}</span></h2>` + cs.map(c => {
       const d = s[c.id];
@@ -962,7 +962,7 @@ function telaAjustes(){
       <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 14. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 15. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" data-ac="atualizar">Atualizar o app agora</button>
     </div>
     <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
@@ -1202,7 +1202,7 @@ desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '14';
+const VERSAO = '15';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
