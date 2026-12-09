@@ -292,7 +292,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 21. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 22. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -1051,12 +1051,12 @@ function gerarPdf(){
   const soma = (lst, f) => lst.reduce((s,c) => s + (f(c)||0), 0);
   const locais = grupos();
   // 1) resumo por local
-  secao('RESUMO POR LOCAL', [181,26,0], ['Local', 'Clientes', SIT.S, SIT.P, SIT.N, SIT.F, SIT.A, 'A cobrar', 'Recebido', 'Falta receber'],
-    locais.map(g => { const a = g.clientes.filter(c => !c.fora); const k = x => a.filter(c => c.st===x).length || '';
-      return [g.nome, a.length, k('S'), k('P'), k('N'), k('F'), k('A'), brl(soma(a, c => num(c.cob))), brl(soma(a, c => num(c.pg))), brl(soma(a, falta))]; }),
-    ['TOTAL', ativos.length, conta('S'), conta('P'), conta('N'), conta('F'), conta('A'), brl(t.cob), brl(t.rec), brl(soma(ativos, falta))],
-    {columnStyles:{0:{fontStyle:'bold', textColor:[181,26,0], cellWidth:34}, 1:{halign:'center'}, 2:{halign:'center'}, 3:{halign:'center'}, 4:{halign:'center'}, 5:{halign:'center'}, 6:{halign:'center'}, 7:{halign:'right'}, 8:{halign:'right'}, 9:{halign:'right'}},
-     didParseCell: d => { if(d.section==='head' && d.column.index>=2 && d.column.index<=6){ const k = ['S','P','N','F','A'][d.column.index-2]; d.cell.styles.fillColor = COR[k]; d.cell.styles.textColor = [33,24,15]; d.cell.styles.halign = 'center'; } }});
+  secao('RESUMO POR LOCAL', [181,26,0], ['Local', 'Clientes', 'A cobrar', 'Recebido', 'Falta receber'],
+    locais.map(g => { const a = g.clientes.filter(c => !c.fora);
+      return [g.nome, a.length, brl(soma(a, c => num(c.cob))), brl(soma(a, c => num(c.pg))), brl(soma(a, falta))]; }),
+    ['TOTAL', ativos.length, brl(t.cob), brl(t.rec), brl(soma(ativos, falta))],
+    {columnStyles:{0:{fontStyle:'bold', textColor:[181,26,0]}, 1:{halign:'center', cellWidth:22}, 2:{halign:'right'}, 3:{halign:'right'}, 4:{halign:'right'}},
+     didParseCell: d => { if((d.section==='head' || d.section==='foot') && d.column.index >= 1) d.cell.styles.halign = d.column.index === 1 ? 'center' : 'right'; }});
   // 2) cada local, na ordem da planilha
   doc.addPage(); y = 15;
   for(const g of locais){
@@ -1326,7 +1326,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '21';
+const VERSAO = '22';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
