@@ -178,14 +178,14 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
       <h3>Enviar para o patrão</h3>
       <p id="resumoEnv"></p>
       <button class="btn" id="enviar">Enviar relatório + planilha</button>
-      <p class="nota" id="baixarNota">Gera um PDF organizado (quem pagou, quem deve, quem cobrar) e a planilha em Excel. No celular abre a tela de compartilhar: escolha o WhatsApp do patrão.</p>
+      <p class="nota" id="baixarNota">Gera o PDF organizado por local, a planilha em Excel e o arquivo RESULTADO para o app do administrador. No celular abre a tela de compartilhar: escolha o WhatsApp do patrão.</p>
       <button class="btn sec" id="soPdf">Só o relatório (PDF)</button>
       <button class="btn sec" id="baixar">Só a planilha (Excel)</button>
       <button class="btn sec" id="copiar">Copiar resumo em texto</button>
     </div>
     <div class="box">
       <h3>Nova rota</h3>
-      <p>Abra aqui a planilha que o patrão mandou (Numbers, Excel ou CSV). Os clientes aparecem na hora, separados por bairro.</p>
+      <p>Abra aqui a rota que o administrador mandou (arquivo ROTA) ou a planilha do patrão (Numbers, Excel ou CSV). Os clientes aparecem na hora, separados por local.</p>
       <button class="btn" id="abrir">Abrir planilha do patrão</button>
       <input class="file" type="file" id="arq" accept=".numbers,.nmbtemplate,.json,application/json,.xlsx,.xls,.csv,application/vnd.apple.numbers,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*">
       <p class="nota">Uma planilha já preenchida também abre: o que estava marcado continua marcado.</p>
@@ -708,21 +708,22 @@ async function soPdf(){
 async function enviar(){
   const btn = $('#enviar'); btn.disabled = true; btn.textContent = 'Montando o relatório…';
   let files;
-  try{ files = [arquivoPdf(), await arquivoXlsx()]; }
+  try{ files = [arquivoPdf(), await arquivoXlsx(), new File([JSON.stringify({rotaOvos: 1, resultado: true, rota: E})], 'RESULTADO ' + nomeBase() + '.json', {type:'application/json'})]; }
   catch(e){ aviso(e && e.message ? e.message : 'Não deu para montar os arquivos.'); btn.disabled = false; btn.textContent = 'Enviar relatório + planilha'; return; }
   btn.disabled = false; btn.textContent = 'Enviar relatório + planilha';
   const podeCompartilhar = !!(navigator.canShare && navigator.canShare({files}));
   $('#confIn').innerHTML = `<div class="alca"></div><h3 style="margin:4px 0 6px">Relatório pronto</h3>
-    <p class="nota" style="font-size:15px">${esc(files[0].name)}<br>${esc(files[1].name)}</p>
+    <p class="nota" style="font-size:15px">${files.map(f => esc(f.name)).join('<br>')}</p>
+    <p class="nota">O arquivo RESULTADO é o que o app do administrador abre.</p>
     ${podeCompartilhar ? '<button class="btn" id="cShare">Compartilhar no WhatsApp</button>' : ''}
-    <button class="btn ${podeCompartilhar ? 'sec' : ''}" id="cSave">Salvar os 2 arquivos no celular</button>
+    <button class="btn ${podeCompartilhar ? 'sec' : ''}" id="cSave">Salvar os arquivos no celular</button>
     <button class="btn sec" id="cFecha">Fechar</button>`;
   $('#fundo2').classList.add('on'); $('#conf').classList.add('on');
   const sai = () => { $('#fundo2').classList.remove('on'); $('#conf').classList.remove('on'); };
   $('#cFecha').onclick = sai; $('#fundo2').onclick = sai;
   if(podeCompartilhar) $('#cShare').onclick = async () => {
     try{ await navigator.share({files, title: 'Relatório ' + E.titulo}); sai(); }
-    catch(e){ if(e && e.name !== 'AbortError') aviso('Não abriu o compartilhar. Use "Salvar os 2 arquivos".'); }
+    catch(e){ if(e && e.name !== 'AbortError') aviso('Não abriu o compartilhar. Use "Salvar os arquivos".'); }
   };
   $('#cSave').onclick = async () => {
     try{ for(const f of files) await salvarArquivo(f, f.name); aviso('Arquivos salvos. Mande pelo WhatsApp.'); sai(); }

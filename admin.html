@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="admin-manifest.json">
+<meta name="theme-color" content="#21180F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rota Admin">
+<link rel="apple-touch-icon" href="admin-180.png">
+<link rel="icon" href="admin-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rota dos Ovos — Administração</title>
+<meta name="claude:search" content="Aplicativo de celular do administrador da rota de entrega de ovos. Cadastra locais e clientes, monta a rota com as cobranças, envia para o entregador pelo WhatsApp e abre o resultado que volta, com relatório por local, quem está devendo e histórico de cada cliente.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+/* VOICE: prático e calmo, de quem trabalha na rua com o celular numa mão.
+   IDEA: a caderneta da rota — cada bairro uma parada, cada cliente um cartão de bater e seguir.
+   PICTURE: o próprio app: placar do dia no topo (a cobrar, recebido, falta) e a lista por bairro.
+   COLOUR and TYPE: gema de ovo #FFC531 como cor de ação, tinta marrom-escura, as 4 cores da planilha (S verde, N salmão, P amarelo, F azul); Archivo.
+   LAYOUT: uma coluna, abas fixas embaixo, editor que sobe de baixo como gaveta. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F3EC,#14110D);--card:light-dark(#FFFFFF,#211C16);--ink:light-dark(#21180F,#F3EDE3);--mut:light-dark(#6D6253,#B3A794);
+--line:light-dark(#E4DDD0,#3A3229);--gema:#FFC531;--gemaInk:#2A1D00;--bairro:light-dark(#B51A00,#FF8A6E);
+--S:#7BCB6A;--N:#F2876F;--P:#FFE94D;--F:#68AEEB}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2B6FD6;outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+header.top{background:#21180F;color:#F6F3EC;border-bottom:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top)) 0 18px}
+.top h1{font-size:22px;margin:0;font-weight:800;line-height:1.1}
+.top .sub{opacity:.75;font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.placar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.placar div{background:rgba(255,255,255,.08);border-radius:14px;padding:10px 12px}
+:root[data-theme=light] .placar div{background:rgba(255,255,255,.08)}
+.placar small{display:block;font-size:13px;opacity:.8}
+.placar b{font-size:clamp(17px,4.6vw,24px);white-space:nowrap;font-weight:800}
+.placar .rec b{color:var(--S)}.placar .fal b{color:var(--gema)}
+.prog{height:10px;background:rgba(255,255,255,.15);border-radius:9px;margin-top:12px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--gema);border-radius:9px;transition:width .3s}
+.progt{font-size:13px;opacity:.85;margin-top:5px}
+.busca{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px}
+.busca input{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);font-size:16px}
+.filtros{display:flex;gap:6px;overflow-x:auto;padding-top:8px}
+.filtros button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 13px;font-size:14px;min-height:38px}
+.filtros button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+h2.bairro{font-size:15px;color:var(--bairro);font-weight:800;margin:18px 2px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2.bairro span{color:var(--mut);font-weight:600;font-size:13px}
+.cli{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;min-height:64px}
+.cli.fora{opacity:.45}
+.badge{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:19px;border:2px dashed var(--line);color:var(--mut)}
+.badge.S{background:var(--S);border:0;color:#14300C}.badge.N{background:var(--N);border:0;color:#3A0F05}.badge.P{background:var(--P);border:0;color:#3A3300}.badge.F{background:var(--F);border:0;color:#06233F}
+.cli .nm{font-weight:700;line-height:1.2}
+.cli .det{font-size:13px;color:var(--mut)}
+.cli .val{text-align:right;font-size:14px;white-space:nowrap}
+.cli .val b{display:block;font-size:16px}
+.add{width:100%;border:1px dashed var(--line);background:transparent;border-radius:12px;min-height:44px;color:var(--mut);font-size:14px}
+nav.abas{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav.abas button{border:0;background:none;min-height:64px;font-size:14px;font-weight:700;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav.abas button.on{color:var(--ink)}
+nav.abas button.on svg{background:var(--gema);color:var(--gemaInk)}
+nav.abas svg{width:44px;height:28px;padding:3px 10px;border-radius:99px}
+.tela{display:none}.tela.on{display:block}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.box h3{margin:0 0 6px;font-size:18px}
+.box p{margin:6px 0;color:var(--mut);font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:14px;border:0;background:var(--gema);color:var(--gemaInk);font-weight:800;font-size:17px;margin-top:10px}
+.btn.sec{background:transparent;border:1.5px solid var(--line);color:var(--ink);font-weight:700}
+.btn.perigo{background:transparent;border:1.5px solid var(--N);color:var(--bairro)}
+.dl{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.dl:last-child{border:0}
+.dl input{height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;text-align:right;background:var(--bg);font-size:16px;width:100%}
+.dl input.nome{text-align:left}
+.soma{display:flex;justify-content:space-between;font-weight:800;padding:10px 0 2px;font-size:17px}
+.aviso{border-radius:12px;padding:12px 14px;font-weight:600;margin-top:10px;font-size:15px}
+.aviso.ok{background:color-mix(in srgb,var(--S) 30%,transparent)}
+.aviso.ruim{background:color-mix(in srgb,var(--N) 35%,transparent)}
+.leg{display:grid;gap:8px;margin-top:8px}
+.leg div{display:flex;gap:10px;align-items:center;font-size:15px}
+.leg .badge{width:34px;height:34px;font-size:16px;flex:none}
+/* gaveta do cliente */
+.fundo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:none}
+.fundo.on{display:block}
+.gaveta{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--card);border-radius:22px 22px 0 0;max-height:92vh;overflow-y:auto;transform:translateY(105%);transition:transform .25s ease;padding:0 0 calc(16px + env(safe-area-inset-bottom))}
+.gaveta.on{transform:none}
+@media (prefers-reduced-motion:reduce){.gaveta,.prog i{transition:none}}
+.gav-in{max-width:720px;margin:0 auto;padding:10px 16px}
+.alca{width:44px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
+.gav-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.gav-top h3{margin:0;font-size:21px;line-height:1.15}
+.gav-top .bai{color:var(--bairro);font-weight:700;font-size:13px}
+.x{border:0;background:var(--bg);border-radius:99px;width:44px;height:44px;font-size:22px;flex:none}
+.cobra{background:var(--bg);border-radius:14px;padding:12px 14px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cobra b{font-size:24px;white-space:nowrap}
+.lbl{font-size:14px;font-weight:700;margin:14px 0 6px;display:block}
+.st4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.st4 button{border:2px solid var(--line);background:var(--card);border-radius:14px;min-height:62px;display:flex;align-items:center;gap:10px;padding:8px 10px;text-align:left;font-size:15px;font-weight:600;line-height:1.15}
+.st4 button .badge{width:36px;height:36px;font-size:17px;flex:none}
+.st4 button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.campo{width:100%;height:52px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:42px;font-size:15px;font-weight:600}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+details.mais{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+details.mais summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--mut);cursor:pointer}
+.fixo{position:sticky;bottom:0;background:var(--card);padding-top:10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}
+.fixo .btn{margin:0}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:50;font-weight:600;display:none;max-width:90vw;text-align:center}
+.toast.on{display:block}
+.vazio{text-align:center;color:var(--mut);padding:30px 10px}
+.file{display:none}
+.salvo{font-size:13px;margin-top:4px;color:#9BE08C;font-weight:600}
+.salvo.ruim{color:#fff;background:#B51A00;border-radius:10px;padding:8px 10px;font-size:14px}
+.copia{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.copia:last-child{border:0}.copia b{display:block;font-size:15px}
+#fundo2{z-index:40}#conf{z-index:41}
+.item{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin-bottom:8px;background:var(--bg)}
+.item .campo{background:var(--card)}
+.itop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-weight:700}
+.mini{border:1px solid var(--line);background:var(--card);border-radius:99px;min-height:38px;padding:0 14px;font-size:14px}
+.chips.rolar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chips.rolar button{flex:none}
+.chips button.novo{border-style:dashed;color:var(--mut)}
+.item .g2 .lbl{margin-top:8px}
+.nota{font-size:13px;color:var(--mut)}
+
+.top .papel{display:inline-block;background:var(--gema);color:var(--gemaInk);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800;margin-bottom:6px}
+.voltar{border:0;background:none;color:var(--mut);font-weight:700;min-height:44px;padding:0;font-size:15px}
+.pill{border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.pill.montando{background:var(--line)}.pill.enviada{background:var(--F);color:#06233F}.pill.voltou{background:var(--S);color:#14300C}
+.linha{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.linha:last-child{border:0}
+.linha b{white-space:nowrap}
+.deve{color:var(--bairro)}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi small{display:block;font-size:13px;color:var(--mut)}
+.kpi b{font-size:clamp(16px,4.4vw,22px);white-space:nowrap}
+table.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th,.tb td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.tb th{font-size:12px;color:var(--mut);font-weight:700}
+details.loc{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:8px 0;padding:0 12px}
+details.loc summary{min-height:50px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;color:var(--bairro);cursor:pointer}
+details.loc summary span{color:var(--ink);font-weight:600;font-size:14px;white-space:nowrap}
+.sug{font-size:13px;color:var(--mut)}
+.sel{width:100%;height:52px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:17px}
+.ordem{display:flex;gap:6px}
+.vazio-box{text-align:center}
+.top .sub b{color:var(--gema)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <span class="papel">ADMINISTRAÇÃO</span>
+  <h1 id="titulo">Rota dos Ovos</h1>
+  <div class="sub" id="subt"></div>
+  <div class="salvo" id="salvo" role="status"></div>
+</div></header>
+
+<main class="wrap" id="tela"></main>
+
+<nav class="abas" aria-label="Telas">
+  <button class="on" data-t="rotas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Rotas</button>
+  <button data-t="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Clientes</button>
+  <button data-t="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Ajustes</button>
+</nav>
+
+<div class="fundo" id="fundo"></div>
+<div class="gaveta" id="gaveta" role="dialog" aria-modal="true"><div class="gav-in" id="gavIn"></div></div>
+<div class="fundo" id="fundo2"></div>
+<div class="gaveta" id="conf" role="dialog" aria-modal="true"><div class="gav-in" id="confIn"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<input class="file" type="file" id="arqRes" accept=".json,application/json,*/*">
+<input class="file" type="file" id="arqPlan" accept=".numbers,.nmbtemplate,.xlsx,.xls,.csv,application/vnd.apple.numbers,*/*">
+<input class="file" type="file" id="arqBkp" accept=".json,application/json,*/*">
+
+<script src="xlsx.js"></script>
+<script src="exceljs.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script src="jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+let E = null; // rota em uso pelas funções do núcleo (relatório, planilha)
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const limpa = s => String(s ?? '').trim();
+function num(v){ // "1.810,50" "110" "110,5" -> número, ou null
+  let s = limpa(v).replace(/R\$\s?/i,'');
+  if(!s) return null;
+  if(s.includes(',')) s = s.replace(/\./g,'').replace(',', '.');
+  return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null;
+}
+const brl = n => 'R$ ' + (Math.round((n||0)*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:2});
+const ST = {S:'Pagou tudo', P:'Pagou parte', N:'Não pagou', F:'Sem cobrança'};
+const OBS2 = ['FICOU','DEPOSITA','POR CONTA','PG'];
+const QTDS = ['1','2','3','5','6 cubas'];
+const DESP_PADRAO = ['CAFÉ','ALMOÇO','AGUA','FORMAS E CAIXAS','Coalhada','Messias','ROSA','OFICINA','PEDRO','SAMUEL','LUCAS'];
+
+
+/* ---------- ler planilha ---------- */
+const norm = s => limpa(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9/]/g,'');
+function montarDeLinhas(titulo, linhas, desp){
+  let h = linhas.findIndex(r => r.some(c => norm(c) === 'CLIENTES'));
+  if(h < 0) throw new Error('Não achei a coluna CLIENTES nesta planilha.');
+  const cab = linhas[h].map(norm);
+  const col = nomes => cab.findIndex(c => nomes.some(n => c.startsWith(n)));
+  const C = {st:col(['S/N/P/F','SNPF']), nome:col(['CLIENTES']), ovo:col(['TOVO']), qtd:col(['QUANTID']), preco:col(['PRECO']),
+    pag:col(['PAGAMETO','PAGAMENTO']), cob:col(['COBRANCA']), pg:col(['VALORPG']), rest:col(['RESTANTE']), obs1:col(['OBS1']), obs2:col(['OBS2'])};
+  const pega = (r,k) => C[k] >= 0 ? limpa(r[C[k]]) : '';
+  const out = []; let n = 0;
+  for(const r of linhas.slice(h+1)){
+    const nome = pega(r,'nome'); if(!nome) continue;
+    const resto = ['st','ovo','qtd','preco','pag','cob','pg','rest','obs1'].map(k => pega(r,k)).join('');
+    if(!resto){ out.push({tipo:'bairro', nome}); continue; }
+    const st = pega(r,'st').toUpperCase();
+    out.push({tipo:'cliente', id:'c'+(n++), nome, ovo:pega(r,'ovo'), qtd:pega(r,'qtd'), preco:pega(r,'preco'), pag:pega(r,'pag'),
+      cob:pega(r,'cob'), pg:pega(r,'pg'), rest:pega(r,'rest'), obs1:pega(r,'obs1'), obs2:pega(r,'obs2'), st:'SNPF'.includes(st)&&st?st:'', fora:false, orig:null});
+  }
+  out.forEach(l => { if(l.tipo==='cliente') l.orig = {ovo:l.ovo,qtd:l.qtd,preco:l.preco,cob:l.cob}; });
+  let despesas = DESP_PADRAO.map(nome => ({nome, valor:''})), bolsa = '';
+  if(desp && desp.length){
+    const lst = [];
+    for(const r of desp){
+      const a = limpa(r[0]); if(!a) continue;
+      const k = norm(a);
+      if(k === 'DESPESAS' || k === 'TOTAL') continue;
+      if(k === 'BOLSA'){ bolsa = limpa(r[1]); continue; }
+      lst.push({nome:a, valor:limpa(r[1])});
+    }
+    if(lst.length) despesas = lst;
+  }
+  return {titulo: limpa(titulo).replace(/\s+/g,' ') || 'ROTA', linhas: out, despesas, bolsa, salvo: Date.now()};
+}
+function lerArquivo(buf){
+  const wb = XLSX.read(buf, {type:'array'});
+  const nome = wb.SheetNames.find(n => { const a = XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:false}); return a.some(r => r.some(c => norm(c)==='CLIENTES')); });
+  if(!nome) throw new Error('Não achei a lista de clientes nesta planilha.');
+  const linhas = XLSX.utils.sheet_to_json(wb.Sheets[nome], {header:1, defval:'', raw:false});
+  const dn = wb.SheetNames.find(n => norm(n).startsWith('DESPES'));
+  const desp = dn ? XLSX.utils.sheet_to_json(wb.Sheets[dn], {header:1, defval:'', raw:false}) : null;
+  return montarDeLinhas(nome, linhas, desp);
+}
+
+/* ---------- contas ---------- */
+const clientes = () => E.linhas.filter(l => l.tipo==='cliente');
+function totais(){
+  let cob=0, rec=0, feitos=0, n=0;
+  for(const c of clientes()){ if(c.fora) continue; n++; cob += num(c.cob)||0; rec += num(c.pg)||0; if(c.st) feitos++; }
+  const desp = E.despesas.reduce((s,d) => s + (num(d.valor)||0), 0);
+  return {cob, rec, falta: cob-rec, feitos, n, desp, bolsa: num(E.bolsa)||0};
+}
+
+function falta(c){ // quanto o cliente ainda deve desta cobrança
+  const cob = num(c.cob); if(cob==null || !(c.st==='P' || c.st==='N')) return null;
+  return Math.max(0, Math.round((cob - (num(c.pg)||0))*100)/100);
+}
+function grupos(){ // locais na ordem da planilha, cada um com os seus clientes
+  const gs = []; let g = null;
+  for(const l of E.linhas){
+    if(l.tipo==='bairro'){ g = {nome: l.nome, clientes: []}; gs.push(g); continue; }
+    if(!g){ g = {nome: 'SEM LOCAL', clientes: []}; gs.push(g); }
+    g.clientes.push(l);
+  }
+  return gs;
+}
+function vazio(){ return {titulo:'Nenhuma rota aberta', linhas:[], despesas: DESP_PADRAO.map(nome => ({nome, valor:''})), bolsa:'', salvo: Date.now()}; }
+
+/* ---------- tipos de ovo e itens ---------- */
+const CHAVE_T = 'rotaOvos.tipos';
+const normTipo = t => limpa(t).toUpperCase().replace(/[°ª]/g,'º');
+function carregaTipos(){ try{ const t = JSON.parse(localStorage.getItem(CHAVE_T)); if(Array.isArray(t) && t.length) return t; }catch(e){} return ['EXT','ESP','1º','2º','3º','JUMBO','INDUSTRIAL']; }
+let TIPOS = carregaTipos();
+function salvaTipos(){ try{ localStorage.setItem(CHAVE_T, JSON.stringify(TIPOS)); }catch(e){} }
+function itensDe(c){
+  if(Array.isArray(c.itens) && c.itens.length) return c.itens;
+  const tira = x => limpa(x).replace(/^\./,'');
+  const ov = limpa(c.ovo).split('/').map(limpa).filter(Boolean);
+  let it;
+  if(ov.length > 1){
+    const q = tira(c.qtd).split('/'), pr = tira(c.preco).split('/');
+    it = ov.map((o,i) => ({ovo: normTipo(o), qtd: limpa(q[i]), preco: limpa(pr[i])}));
+  } else it = [{ovo: normTipo(ov[0] || ''), qtd: limpa(c.qtd), preco: limpa(c.preco)}];
+  c.itens = it; return it;
+}
+function sincroniza(c){ // grava os itens no formato da planilha: EXT/1º  .2/1  .212/208
+  const it = itensDe(c).filter(i => limpa(i.ovo) || limpa(i.qtd) || limpa(i.preco));
+  if(it.length <= 1){ const i = it[0] || {ovo:'', qtd:'', preco:''}; c.ovo = i.ovo; c.qtd = i.qtd; c.preco = i.preco; }
+  else { c.ovo = it.map(i => i.ovo).join('/'); c.qtd = '.' + it.map(i => i.qtd).join('/'); c.preco = '.' + it.map(i => i.preco).join('/'); }
+}
+function aprendeTipos(){
+  let mudou = false;
+  for(const c of clientes()) for(const i of itensDe(c)){ const t = normTipo(i.ovo); if(t && t.length <= 14 && !TIPOS.includes(t)){ TIPOS.push(t); mudou = true; } }
+  if(mudou) salvaTipos();
+}
+const precoTxt = p => num(p)!=null ? brl(num(p)) : limpa(p);
+const ovosTxt = c => itensDe(c).filter(i => i.ovo || i.qtd).map(i => [i.ovo, i.qtd, i.preco && ('× ' + precoTxt(i.preco))].filter(Boolean).join(' ')).join(' + ');
+const juntos = (c, k) => itensDe(c).map(i => k==='preco' ? precoTxt(i.preco) : limpa(i[k])).filter(Boolean).join(' / ');
+function desenhaTipos(){
+  $('#tiposLista').innerHTML = TIPOS.map(t => `<button data-rmtipo="${esc(t)}" aria-label="Tirar ${esc(t)}">${esc(t)} ×</button>`).join('') || '<span class="nota">Nenhum tipo. Adicione abaixo.</span>';
+}
+function itemHtml(it, k, n){
+  const tp = normTipo(it.ovo);
+  const lista = tp && !TIPOS.includes(tp) ? [tp, ...TIPOS] : TIPOS;
+  return `<div class="item">
+    <div class="itop"><span>${n > 1 ? 'Ovo ' + (k+1) : 'Tipo de ovo'}</span>${n > 1 ? `<button class="mini" data-rmitem="${k}">Tirar este</button>` : ''}</div>
+    <div class="chips rolar">${lista.map(t => `<button data-tipo="${esc(t)}" data-k="${k}" class="${tp===t?'on':''}">${esc(t)}</button>`).join('')}<button class="novo" data-novotipo="${k}">+ Novo tipo</button></div>
+    <div class="g2">
+      <div><label class="lbl" for="q${k}">Quantidade</label><input class="campo" id="q${k}" data-it="${k}" data-fi="qtd" value="${esc(it.qtd)}" placeholder="0"></div>
+      <div><label class="lbl" for="p${k}">Preço (R$)</label><input class="campo" id="p${k}" data-it="${k}" data-fi="preco" inputmode="decimal" value="${esc(it.preco)}" placeholder="0"></div>
+    </div>
+    <div class="chips" style="margin-top:8px">${QTDS.map(q => `<button data-qtd="${esc(q)}" data-k="${k}" class="${limpa(it.qtd).toUpperCase()===q.toUpperCase()?'on':''}">${esc(q)}</button>`).join('')}</div>
+  </div>`;
+}
+function novoTipo(k){
+  $('#confIn').innerHTML = `<div class="alca"></div><h3 style="margin:4px 0 10px">Novo tipo de ovo</h3>
+    <input class="campo" id="nt" placeholder="Ex.: JUMBO" autocapitalize="characters" aria-label="Nome do tipo">
+    <div class="fixo" style="position:static;margin-top:10px"><button class="btn sec" id="cNao">Cancelar</button><button class="btn" id="cSim">Adicionar</button></div>`;
+  $('#fundo2').classList.add('on'); $('#conf').classList.add('on'); setTimeout(() => $('#nt').focus(), 60);
+  const sai = () => { $('#fundo2').classList.remove('on'); $('#conf').classList.remove('on'); };
+  $('#cNao').onclick = sai; $('#fundo2').onclick = sai;
+  $('#cSim').onclick = () => {
+    const t = normTipo($('#nt').value); if(!t) return sai();
+    if(!TIPOS.includes(t)){ TIPOS.push(t); salvaTipos(); desenhaTipos(); }
+    const c = atual(); if(c && k != null){ itensDe(c)[k].ovo = t; sincroniza(c); salvar(); desenhaGaveta(); }
+    sai();
+  };
+}
+
+function bairroDe(id){ let b=''; for(const l of E.linhas){ if(l.tipo==='bairro') b=l.nome; else if(l.id===id) return b; } return b; }
+/* ---------- planilha final ---------- */
+function nomeAba(t){ return t.replace(/[\\\/?*\[\]:]/g,'-').slice(0,31); }
+async function gerarXlsx(){
+  if(!window.ExcelJS) throw new Error('O gerador de Excel não carregou. Veja a internet e tente de novo.');
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet(nomeAba(E.titulo));
+  const cab = ['S/N/P/F','CLIENTES ','T. OVO','QUANTID.','PREÇO ','PAGAMETO','COBRANÇA ','VALOR PG','RESTANTES ','OBS 1 ','OBS 2'];
+  ws.columns = [8,30,10,12,10,11,12,11,11,26,20].map(w => ({width:w}));
+  const borda = {top:{style:'thin',color:{argb:'FF9A9A9A'}},left:{style:'thin',color:{argb:'FF9A9A9A'}},bottom:{style:'thin',color:{argb:'FF9A9A9A'}},right:{style:'thin',color:{argb:'FF9A9A9A'}}};
+  const fill = hex => ({type:'pattern', pattern:'solid', fgColor:{argb:'FF'+hex}});
+  const COR = {S:'7BCB6A', N:'F2876F', P:'FFF200', F:'68AEEB'};
+  const h = ws.addRow(cab); h.font = {bold:true}; h.alignment = {horizontal:'center'};
+  h.eachCell(c => c.border = borda);
+  const v = s => { const n = num(s); return n!=null ? n : (limpa(s) || null); };
+  for(const l of E.linhas){
+    if(l.tipo==='bairro'){
+      const r = ws.addRow(['', l.nome]);
+      for(let i=1;i<=11;i++){ const c = r.getCell(i); c.border = borda; if(i<=2) c.fill = fill('BDC0BF'); }
+      r.getCell(2).font = {bold:true, color:{argb:'FFB51A00'}}; r.getCell(2).alignment = {horizontal:'center'};
+      continue;
+    }
+    if(l.fora) continue;
+    const r = ws.addRow([l.st||null, l.nome, l.ovo||null, v(l.qtd), v(l.preco), l.pag||null, v(l.cob), v(l.pg), v(l.rest) ?? falta(l), l.obs1||null, l.obs2||null]);
+    for(let i=1;i<=11;i++){ const c = r.getCell(i); c.border = borda; if(i>=3 && i<=9) c.alignment = {horizontal:'center'}; }
+    r.getCell(1).fill = fill(COR[l.st] || 'BDC0BF'); r.getCell(1).font = {bold:true}; r.getCell(1).alignment = {horizontal:'center'};
+    r.getCell(2).fill = fill('BDC0BF'); r.getCell(2).font = {bold:true};
+  }
+  const ult = ws.rowCount, t = totais();
+  const tot = [['COBRANÇA:', {formula:`SUM(G2:G${ult})`, result:t.cob}], ['TOTAL :', {formula:`SUM(H2:H${ult})`, result:t.rec}], ['RESTANTE:', {formula:'N1-N2', result:t.cob-t.rec}]];
+  tot.forEach(([a,b],i) => { const r = ws.getRow(i+1); r.getCell(13).value = a; r.getCell(13).font = {bold:true}; r.getCell(14).value = b; r.getCell(14).numFmt = '#,##0.00'; r.getCell(13).border = borda; r.getCell(14).border = borda; });
+  ws.getColumn(13).width = 13; ws.getColumn(14).width = 13;
+  ws.views = [{state:'frozen', ySplit:1}];
+
+  const wl = wb.addWorksheet('POR LOCAL');
+  wl.columns = [{width:26},{width:10},{width:6},{width:6},{width:6},{width:6},{width:13},{width:13},{width:14}];
+  const hl = wl.addRow(['LOCAL','CLIENTES','S','P','N','F','A COBRAR','RECEBIDO','FALTA RECEBER']); hl.font = {bold:true};
+  ['S','P','N','F'].forEach((k,i) => { hl.getCell(3+i).fill = fill(COR[k]); hl.getCell(3+i).alignment = {horizontal:'center'}; });
+  const smL = (lst, f) => lst.reduce((x,c) => x + (f(c)||0), 0);
+  for(const g of grupos()){
+    const a = g.clientes.filter(c => !c.fora); if(!g.clientes.length) continue;
+    const k = x => a.filter(c => c.st===x).length || null;
+    const r = wl.addRow([g.nome, a.length, k('S'), k('P'), k('N'), k('F'), smL(a, c => num(c.cob)), smL(a, c => num(c.pg)), smL(a, falta)]);
+    r.getCell(1).font = {bold:true, color:{argb:'FFB51A00'}};
+  }
+  const ul = wl.rowCount;
+  const at = clientes().filter(c => !c.fora), kt = x => at.filter(c => c.st===x).length;
+  const tl = wl.addRow(['TOTAL', {formula:`SUM(B2:B${ul})`, result:at.length}, {formula:`SUM(C2:C${ul})`, result:kt('S')}, {formula:`SUM(D2:D${ul})`, result:kt('P')}, {formula:`SUM(E2:E${ul})`, result:kt('N')}, {formula:`SUM(F2:F${ul})`, result:kt('F')}, {formula:`SUM(G2:G${ul})`, result:t.cob}, {formula:`SUM(H2:H${ul})`, result:t.rec}, {formula:`SUM(I2:I${ul})`, result:smL(at, falta)}]);
+  tl.font = {bold:true};
+  wl.eachRow(r => r.eachCell({includeEmpty:true}, c => { c.border = borda; }));
+  [7,8,9].forEach(i => wl.getColumn(i).numFmt = '#,##0.00');
+  [2,3,4,5,6].forEach(i => wl.getColumn(i).alignment = {horizontal:'center'});
+
+  const wd = wb.addWorksheet('DESPESAS');
+  wd.columns = [{width:20},{width:12},{width:24}];
+  wd.addRow(['', '', 'OBS']).font = {bold:true};
+  E.despesas.forEach(d => wd.addRow([d.nome, num(d.valor)]));
+  const n = wd.rowCount;
+  const rd = wd.addRow(['DESPESAS', {formula:`SUM(B2:B${n})`, result:t.desp}]); rd.font = {bold:true};
+  wd.addRow(['BOLSA', num(E.bolsa)]);
+  const rt = wd.addRow(['TOTAL', {formula:`SUM(B${n+1}:B${n+2})`, result:t.desp+t.bolsa}]); rt.font = {bold:true};
+  wd.eachRow(r => r.eachCell({includeEmpty:true}, c => { c.border = borda; }));
+  wd.getColumn(2).numFmt = '#,##0.00';
+  return await wb.xlsx.writeBuffer();
+}
+let downloads = null;
+const nomeBase = () => nomeAba(E.titulo).replace(/\s+/g,' ').trim();
+function gerarPdf(){
+  if(!window.jspdf) throw new Error('O gerador de PDF não carregou.');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'mm', format:'a4'});
+  const t = totais(), W = 210, M = 12;
+  const b = c => bairroDe(c.id);
+  const R$ = n => n==null ? '' : brl(n);
+  const cs = clientes();
+  const ativos = cs.filter(c => !c.fora);
+  const COR = {S:[123,203,106], N:[242,135,111], P:[255,233,77], F:[104,174,235]};
+  const agora = new Date();
+  const quando = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  // cabeçalho
+  doc.setFillColor(33,24,15); doc.rect(0,0,W,26,'F');
+  doc.setTextColor(255,197,49); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('RELATÓRIO DA ROTA DE OVOS', M, 9);
+  doc.setTextColor(246,243,236); doc.setFontSize(18); doc.text(E.titulo, M, 18);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.text('Feito em ' + quando, W-M, 18, {align:'right'});
+  // placar
+  const caixas = [['A COBRAR', t.cob, [33,24,15]], ['RECEBIDO', t.rec, [46,125,50]], ['FALTA RECEBER', Math.max(0,t.falta), [181,26,0]]];
+  const bw = (W - 2*M - 8) / 3;
+  caixas.forEach(([rot, val, cor], i) => {
+    const x = M + i*(bw+4);
+    doc.setDrawColor(220,214,203); doc.setFillColor(250,248,243); doc.roundedRect(x, 31, bw, 19, 2, 2, 'FD');
+    doc.setTextColor(110,98,83); doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.text(rot, x+4, 37);
+    doc.setTextColor(...cor); doc.setFontSize(15); doc.text(brl(val), x+4, 46);
+  });
+  const conta = k => ativos.filter(c => c.st===k).length;
+  const semMarca = ativos.filter(c => !c.st).length, fora = cs.filter(c => c.fora).length;
+  doc.setTextColor(33,24,15); doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text(`Clientes: ${conta('S')} pagaram tudo · ${conta('P')} pagaram parte · ${conta('N')} não pagaram · ${conta('F')} só receberam ovo` + (semMarca ? ` · ${semMarca} sem marcação` : '') + (fora ? ` · ${fora} não visitados` : ''), M, 57, {maxWidth: W-2*M});
+  const dif = Math.round((t.desp + t.bolsa - t.rec)*100)/100;
+  doc.text(`Despesas: ${brl(t.desp)}   ·   Bolsa: ${brl(t.bolsa)}   ·   Despesas + bolsa: ${brl(t.desp+t.bolsa)}` + (t.bolsa ? (dif===0 ? '   ·   Bateu com o recebido' : `   ·   ${dif>0?'Sobrou':'Faltou'} ${brl(Math.abs(dif))}`) : ''), M, 63, {maxWidth: W-2*M});
+  // legenda das cores
+  const leg = [['S','pagou tudo'],['P','pagou parte'],['N','não pagou'],['F','só deixou ovo']];
+  let lx = M; doc.setFontSize(9);
+  leg.forEach(([k, txt]) => { doc.setFillColor(...COR[k]); doc.rect(lx, 66.5, 5, 4, 'F'); doc.setTextColor(33,24,15); doc.setFont('helvetica','bold'); doc.text(k, lx+1.3, 69.7); doc.setFont('helvetica','normal'); doc.text(txt, lx+6.5, 69.7); lx += 8 + doc.getTextWidth(txt) + 6; });
+  let y = 77;
+  const secao = (titulo, cor, head, body, foot, extra={}) => {
+    if(!body.length) return;
+    if(y > 250){ doc.addPage(); y = 15; }
+    doc.setFillColor(...cor); doc.rect(M, y, 3, 6, 'F');
+    doc.setTextColor(...(extra.corTitulo || [33,24,15])); doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text(titulo, M+5, y+4.8);
+    const ex = Object.assign({}, extra); delete ex.corTitulo;
+    doc.autoTable(Object.assign({startY: y+8, head:[head], body, foot: foot ? [foot] : undefined, margin:{left:M, right:M},
+      styles:{fontSize:9, cellPadding:1.8, lineColor:[220,214,203], lineWidth:0.1, textColor:[33,24,15]},
+      headStyles:{fillColor:[33,24,15], textColor:[246,243,236], fontStyle:'bold'},
+      footStyles:{fillColor:[240,236,228], textColor:[33,24,15], fontStyle:'bold'},
+      alternateRowStyles:{fillColor:[250,248,243]}, showFoot:'lastPage', showHead:'everyPage'}, ex));
+    y = doc.lastAutoTable.finalY + 9;
+  };
+  const obs = c => [c.fora ? 'NÃO PASSEI' : '', c.obs2, c.obs1].filter(Boolean).join(' · ');
+  const corSt = d => { if(d.section==='body' && d.column.index===0 && typeof d.cell.raw === 'string') d.cell.styles.fillColor = COR[d.cell.raw] || [255,255,255]; };
+  const soma = (lst, f) => lst.reduce((s,c) => s + (f(c)||0), 0);
+  const locais = grupos();
+  // 1) resumo por local
+  secao('RESUMO POR LOCAL', [181,26,0], ['Local', 'Clientes', 'S', 'P', 'N', 'F', 'A cobrar', 'Recebido', 'Falta receber'],
+    locais.map(g => { const a = g.clientes.filter(c => !c.fora); const k = x => a.filter(c => c.st===x).length || '';
+      return [g.nome, a.length, k('S'), k('P'), k('N'), k('F'), brl(soma(a, c => num(c.cob))), brl(soma(a, c => num(c.pg))), brl(soma(a, falta))]; }),
+    ['TOTAL', ativos.length, conta('S'), conta('P'), conta('N'), conta('F'), brl(t.cob), brl(t.rec), brl(soma(ativos, falta))],
+    {columnStyles:{0:{fontStyle:'bold', textColor:[181,26,0]}, 1:{halign:'center'}, 2:{halign:'center'}, 3:{halign:'center'}, 4:{halign:'center'}, 5:{halign:'center'}, 6:{halign:'right'}, 7:{halign:'right'}, 8:{halign:'right'}},
+     didParseCell: d => { if(d.section==='head' && d.column.index>=2 && d.column.index<=5){ const k = ['S','P','N','F'][d.column.index-2]; d.cell.styles.fillColor = COR[k]; d.cell.styles.textColor = [33,24,15]; d.cell.styles.halign = 'center'; } }});
+  // 2) cada local, na ordem da planilha
+  doc.addPage(); y = 15;
+  for(const g of locais){
+    if(!g.clientes.length) continue;
+    const a = g.clientes.filter(c => !c.fora);
+    if(y > 235){ doc.addPage(); y = 15; }
+    secao(g.nome, [181,26,0], ['', 'Cliente', 'Ovos que ficaram', 'Cobrança', 'Recebeu', 'Deve', 'Observação'],
+      g.clientes.map(c => [c.fora ? '–' : c.st, c.nome, ovosTxt(c), R$(num(c.cob)) || c.cob, R$(num(c.pg)), R$(falta(c)), obs(c)]),
+      ['', 'Total de ' + g.nome, '', brl(soma(a, c => num(c.cob))), brl(soma(a, c => num(c.pg))), brl(soma(a, falta)), ''],
+      {corTitulo:[181,26,0], columnStyles:{0:{cellWidth:7, halign:'center', fontStyle:'bold'}, 1:{fontStyle:'bold', cellWidth:38}, 2:{cellWidth:38}, 3:{halign:'right'}, 4:{halign:'right'}, 5:{halign:'right', fontStyle:'bold'}},
+       didParseCell: d => { corSt(d); if(d.section==='body' && g.clientes[d.row.index] && g.clientes[d.row.index].fora) d.cell.styles.textColor = [150,140,128]; }});
+  }
+  // 3) quem precisa cobrar, por local
+  const corpoDev = [];
+  for(const g of locais){
+    const dv = g.clientes.filter(c => !c.fora && (c.st==='N' || c.st==='P'));
+    if(!dv.length) continue;
+    corpoDev.push([{content: g.nome, colSpan: 6, styles:{fillColor:[189,192,191], textColor:[181,26,0], fontStyle:'bold', halign:'center'}}]);
+    dv.forEach(c => corpoDev.push([c.st, c.nome, R$(num(c.cob)) || c.cob, R$(num(c.pg)), R$(falta(c)), obs(c)]));
+  }
+  if(corpoDev.length){ doc.addPage(); y = 15; }
+  secao('PRECISA COBRAR, POR LOCAL', [242,135,111], ['', 'Cliente', 'Cobrança', 'Recebeu', 'Ainda deve', 'Observação'], corpoDev,
+    ['', 'Total que falta', '', '', brl(soma(ativos, falta)), ''],
+    {columnStyles:{0:{cellWidth:7, halign:'center', fontStyle:'bold'}, 1:{fontStyle:'bold'}, 2:{halign:'right'}, 3:{halign:'right'}, 4:{halign:'right', fontStyle:'bold'}}, didParseCell: corSt});
+  // 4) despesas
+  const desp = E.despesas.filter(d => num(d.valor));
+  secao('DESPESAS DO DIA', [255,197,49], ['Item', 'Valor'],
+    desp.map(d => [d.nome, brl(num(d.valor))]).concat([['BOLSA (dinheiro que voltou)', brl(t.bolsa)]]),
+    ['Despesas + bolsa', brl(t.desp + t.bolsa)], {columnStyles:{1:{halign:'right'}}, tableWidth: 110});
+  const n = doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110,98,83); doc.text(`${E.titulo} · página ${i} de ${n}`, W/2, 291, {align:'center'}); }
+  return doc.output('blob');
+}
+function resumoTexto(){
+  const t = totais();
+  const linha = c => {
+    if(c.fora) return `– ${c.nome}: não passei`;
+    if(!c.st) return `? ${c.nome}: sem marcação`;
+    if(c.st==='S') return `S ${c.nome}: pagou ${brl(num(c.pg)||0)}`;
+    if(c.st==='P') return `P ${c.nome}: pagou ${brl(num(c.pg)||0)}, falta ${brl(falta(c)||0)}`;
+    if(c.st==='N') return `N ${c.nome}: deve ${brl(falta(c)||0)}${c.obs2 ? ' (' + c.obs2 + ')' : ''}`;
+    return `F ${c.nome}: ficou ${ovosTxt(c) || 'ovo'}`;
+  };
+  const blocos = grupos().filter(g => g.clientes.length).map(g => `*${g.nome}*\n` + g.clientes.map(linha).join('\n')).join('\n\n');
+  return `*Rota ${E.titulo}*\nA cobrar: ${brl(t.cob)}\nRecebido: ${brl(t.rec)}\nFalta receber: ${brl(Math.max(0,t.falta))}\nDespesas: ${brl(t.desp)} · Bolsa: ${brl(t.bolsa)}\n(S pagou tudo · P pagou parte · N não pagou · F só deixou ovo)\n\n` + blocos;
+}
+
+
+
+/* ================= ADMINISTRAÇÃO ================= */
+const CHAVE_A = 'rotaAdmin.v1';
+const novoId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+let A = null;            // tudo do administrador
+let tela = 'rotas', rotaAberta = null, verRota = 'montar', aberto = null, busca = '';
+function base(){ return {locais:[], clientes:[], rotas:[], tipos:['EXT','ESP','1º','2º','3º','JUMBO','INDUSTRIAL'], salvo: Date.now()}; }
+function comRota(r, fn){ const velho = E; E = r; try{ return fn(); } finally{ E = velho; } }
+async function comRotaAsync(r, fn){ const velho = E; E = r; try{ return await fn(); } finally{ E = velho; } }
+
+/* ----- gravar (2 lugares no celular) ----- */
+let _idb = null;
+function idb(){
+  if(!_idb) _idb = new Promise((res, rej) => {
+    const r = indexedDB.open('rotaAdmin', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('kv'); d.createObjectStore('copias', {keyPath:'em'}); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return _idb;
+}
+async function idbFaz(store, modo, fn){
+  const d = await idb();
+  return new Promise((res, rej) => { const t = d.transaction(store, modo); const r = fn(t.objectStore(store)); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+}
+const idbPoe = (store, val, key) => idbFaz(store, 'readwrite', o => key === undefined ? o.put(val) : o.put(val, key));
+const idbPega = (store, key) => idbFaz(store, 'readonly', o => o.get(key));
+const idbTodas = store => idbFaz(store, 'readonly', o => o.getAll());
+const idbTira = (store, key) => idbFaz(store, 'readwrite', o => o.delete(key));
+let falhaL = false, falhaI = false, tI = null;
+function mostraSalvo(){
+  const el = $('#salvo');
+  if(falhaL && falhaI){ el.className = 'salvo ruim'; el.textContent = 'ATENÇÃO: o celular não está conseguindo gravar. Libere espaço no iPhone.'; return; }
+  el.className = 'salvo' + (falhaL || falhaI ? ' ruim' : '');
+  el.textContent = (falhaL || falhaI ? 'Gravado só em 1 lugar · ' : '✓ Gravado no celular às ') + new Date(A.salvo).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+function salvar(){
+  A.salvo = Date.now();
+  const txt = JSON.stringify(A);
+  try{ localStorage.setItem(CHAVE_A, txt); falhaL = localStorage.getItem(CHAVE_A) !== txt; }catch(e){ falhaL = true; }
+  mostraSalvo();
+  clearTimeout(tI);
+  tI = setTimeout(async () => { try{ await idbPoe('kv', txt, 'tudo'); falhaI = false; }catch(e){ falhaI = true; } mostraSalvo(); }, 300);
+}
+async function fazCopia(motivo){
+  try{
+    await idbPoe('copias', {em: Date.now(), motivo, json: JSON.stringify(A), nc: A.clientes.length, nr: A.rotas.length});
+    const todas = (await idbTodas('copias')).sort((a,b) => b.em - a.em);
+    for(const c of todas.slice(30)) await idbTira('copias', c.em);
+  }catch(e){}
+}
+function carregarLocal(){ try{ const d = JSON.parse(localStorage.getItem(CHAVE_A)); return d && Array.isArray(d.clientes) ? d : null; }catch(e){ return null; } }
+
+/* ----- avisos ----- */
+let tAviso;
+function aviso(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => el.classList.remove('on'), 3500); }
+function perguntar(texto, sim, depois){
+  $('#confIn').innerHTML = `<div class="alca"></div><h3 style="margin:4px 0 8px">${esc(texto)}</h3><div class="fixo" style="position:static"><button class="btn sec" id="cNao">Cancelar</button><button class="btn" id="cSim">${esc(sim)}</button></div>`;
+  abreConf();
+  $('#cNao').onclick = fechaConf; $('#fundo2').onclick = fechaConf;
+  $('#cSim').onclick = () => { fechaConf(); depois(); };
+}
+function abreConf(){ $('#fundo2').classList.add('on'); $('#conf').classList.add('on'); }
+function fechaConf(){ $('#fundo2').classList.remove('on'); $('#conf').classList.remove('on'); }
+function abreGaveta(html){ $('#gavIn').innerHTML = html; $('#fundo').classList.add('on'); $('#gaveta').classList.add('on'); document.body.style.overflow = 'hidden'; $('#gaveta').scrollTop = 0; }
+function fechaGaveta(){ aberto = null; $('#fundo').classList.remove('on'); $('#gaveta').classList.remove('on'); document.body.style.overflow = ''; desenha(); }
+
+/* ----- arquivos ----- */
+async function salvarArquivo(blob, nome){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function oferecerArquivos(files, titulo, texto){
+  const pode = !!(navigator.canShare && navigator.canShare({files}));
+  $('#confIn').innerHTML = `<div class="alca"></div><h3 style="margin:4px 0 6px">${esc(titulo)}</h3>
+    <p class="nota" style="font-size:15px">${files.map(f => esc(f.name)).join('<br>')}</p>${texto ? `<p class="nota">${esc(texto)}</p>` : ''}
+    ${pode ? '<button class="btn" id="cShare">Compartilhar no WhatsApp</button>' : ''}
+    <button class="btn ${pode ? 'sec' : ''}" id="cSave">Salvar no celular</button>
+    <button class="btn sec" id="cFecha">Fechar</button>`;
+  abreConf();
+  $('#cFecha').onclick = fechaConf; $('#fundo2').onclick = fechaConf;
+  if(pode) $('#cShare').onclick = async () => { try{ await navigator.share({files, title: titulo}); fechaConf(); }catch(e){ if(e && e.name !== 'AbortError') aviso('Não abriu o compartilhar. Use "Salvar no celular".'); } };
+  $('#cSave').onclick = async () => { try{ for(const f of files) await salvarArquivo(f, f.name); aviso('Arquivo salvo.'); fechaConf(); }catch(e){ aviso('Não deu para salvar aqui.'); } };
+}
+
+/* ----- cadastro ----- */
+const localDe = id => A.locais.find(l => l.id === id);
+const cliDe = id => A.clientes.find(c => c.id === id);
+function achaLocal(nome){
+  const k = norm(nome) || 'SEMLOCAL';
+  let l = A.locais.find(x => norm(x.nome) === k);
+  if(!l){ l = {id: novoId(), nome: limpa(nome) || 'SEM LOCAL'}; A.locais.push(l); }
+  return l;
+}
+function aprende(lst){ for(const i of lst){ const t = normTipo(i.ovo); if(t && t.length <= 14 && !A.tipos.includes(t)) A.tipos.push(t); } }
+const qtdNum = q => /cuba/i.test(q || '') ? 1 : num(q);
+function valorOvos(c){ let v = 0; for(const i of itensDe(c)){ const q = qtdNum(i.qtd), p = num(i.preco); if(q != null && p != null) v += q*p; } return Math.round(v*100)/100; }
+
+/* ----- saldos e histórico, a partir das rotas que voltaram ----- */
+function rotasVoltaram(){ return A.rotas.filter(r => r.resultado).sort((a,b) => (a.voltou||0) - (b.voltou||0)); }
+function saldos(){
+  const m = {};
+  for(const r of rotasVoltaram()){
+    for(const c of r.resultado.linhas){
+      if(c.tipo !== 'cliente' || c.fora) continue;
+      const deve = c.st ? (falta(c) || 0) : (num(c.cob) || 0);
+      const ficou = /FICOU/i.test(c.obs2 || '') || (!limpa(c.obs2) && !/VISTA/i.test(c.pag || ''));
+      const deixou = c.st && limpa(c.qtd) && ficou ? valorOvos(c) : 0; // ovos deixados a prazo entram na próxima cobrança
+      m[c.id] = {deve, ovos: deixou, rota: r.titulo, st: c.st};
+    }
+  }
+  return m;
+}
+function historico(id){
+  const h = [];
+  for(const r of rotasVoltaram()){
+    const c = r.resultado.linhas.find(l => l.id === id); if(!c) continue;
+    h.push({rota: r.titulo, st: c.fora ? '–' : c.st, pg: num(c.pg), cob: num(c.cob), falta: falta(c), ovos: ovosTxt(c)});
+  }
+  return h.reverse();
+}
+
+/* ----- montar rota ----- */
+function linhaDe(c){
+  const l = {tipo:'cliente', id:c.id, nome:c.nome, ovo:'', qtd:'', preco:'', pag:c.pag || 'PRAZO', cob:'', pg:'', rest:'', obs1:'', obs2:'', st:'', fora:false, orig:null, itens:(c.itens || []).map(i => ({...i}))};
+  if(!l.itens.length) l.itens = [{ovo:'', qtd:'', preco:''}];
+  sincroniza(l); l.orig = {ovo:l.ovo, qtd:l.qtd, preco:l.preco, cob:l.cob};
+  return l;
+}
+function linhasDoCadastro(antigas){
+  const out = [];
+  for(const L of A.locais){
+    const cs = A.clientes.filter(c => c.localId === L.id && c.ativo !== false);
+    if(!cs.length) continue;
+    out.push({tipo:'bairro', nome:L.nome});
+    for(const c of cs){ const v = antigas && antigas.find(x => x.id === c.id); out.push(v || linhaDe(c)); }
+  }
+  return out;
+}
+function novaRota(){
+  if(!A.clientes.length) return aviso('Cadastre os clientes primeiro (aba Clientes ou Ajustes).');
+  const ult = [...A.rotas].sort((a,b) => b.criada - a.criada)[0];
+  const nomeBase = ult ? (ult.titulo.replace(/\s*\d{1,2}\/\d{1,2}.*$/,'').trim() || 'ROTA') : 'ROTA';
+  const h = new Date(), dm = String(h.getDate()).padStart(2,'0') + '/' + String(h.getMonth()+1).padStart(2,'0');
+  const id = novoId();
+  const r = {id, titulo: nomeBase + ' ' + dm, criada: Date.now(), status:'montando', E:null, resultado:null};
+  r.E = {titulo: r.titulo, rotaId: id, linhas: linhasDoCadastro(null), despesas: DESP_PADRAO.map(nome => ({nome, valor:''})), bolsa:'', salvo: Date.now()};
+  A.rotas.push(r); salvar();
+  rotaAberta = id; verRota = 'montar'; tela = 'rota'; desenha();
+  aviso('Rota criada com ' + r.E.linhas.filter(l => l.tipo==='cliente').length + ' clientes.');
+}
+const rotaDe = id => A.rotas.find(r => r.id === id);
+function limpaLocaisVazios(linhas){
+  return linhas.filter((l, i) => l.tipo !== 'bairro' || (linhas[i+1] && linhas[i+1].tipo === 'cliente'));
+}
+function enviarRota(r){
+  r.E.titulo = r.titulo; r.E.rotaId = r.id;
+  r.E.linhas = limpaLocaisVazios(r.E.linhas);
+  const f = new File([JSON.stringify({rotaOvos: 1, rota: r.E})], 'ROTA ' + nomeAba(r.titulo).replace(/\s+/g,' ').trim() + '.json', {type:'application/json'});
+  r.status = r.resultado ? 'voltou' : 'enviada'; r.enviada = Date.now(); salvar(); fazCopia('rota enviada'); desenha();
+  oferecerArquivos([f], 'Rota pronta para o entregador', 'No celular do entregador: salve o arquivo em Arquivos e abra no app Rota dos Ovos, em "Abrir planilha do patrão".');
+}
+
+/* ----- abrir o resultado que o entregador mandou ----- */
+async function abrirResultado(f){
+  const d = JSON.parse(await f.text());
+  const res = d && d.rota;
+  if(!res || !Array.isArray(res.linhas)) throw new Error('este arquivo não é um resultado da rota.');
+  await fazCopia('antes de abrir resultado');
+  let r = res.rotaId && rotaDe(res.rotaId);
+  if(!r){ r = {id: res.rotaId || novoId(), titulo: res.titulo, criada: Date.now(), status:'voltou', E:null, resultado:null}; A.rotas.push(r); }
+  r.resultado = res; r.status = 'voltou'; r.voltou = Date.now(); r.titulo = res.titulo || r.titulo;
+  let novos = 0;
+  comRota(res, () => {
+    for(const g of grupos()){
+      const L = achaLocal(g.nome);
+      for(const c of g.clientes){
+        aprende(itensDe(c));
+        if(!cliDe(c.id)){ A.clientes.push({id:c.id, nome:c.nome, localId:L.id, itens:itensDe(c).map(i => ({...i})), pag:c.pag || 'PRAZO', obs:'', ativo:true}); novos++; }
+      }
+    }
+  });
+  salvar();
+  rotaAberta = r.id; verRota = 'relatorio'; tela = 'rota'; desenha();
+  aviso('Resultado de ' + r.titulo + ' aberto.' + (novos ? ` ${novos} cliente(s) novo(s) entraram no cadastro.` : ''));
+}
+
+/* ----- importar planilha antiga para o cadastro ----- */
+async function importarPlanilha(f){
+  const r0 = lerArquivo(new Uint8Array(await f.arrayBuffer()));
+  await fazCopia('antes de importar planilha');
+  const mapa = {}; let novos = 0;
+  comRota(r0, () => {
+    for(const g of grupos()){
+      const L = achaLocal(g.nome);
+      for(const c of g.clientes){
+        const its = itensDe(c).map(i => ({...i})); aprende(its);
+        let k = A.clientes.find(x => x.localId === L.id && norm(x.nome) === norm(c.nome));
+        if(!k){ k = {id: novoId(), nome: c.nome, localId: L.id, itens: its, pag: limpa(c.pag).toUpperCase() || 'PRAZO', obs:'', ativo:true}; A.clientes.push(k); novos++; }
+        mapa[c.id] = k.id;
+      }
+    }
+  });
+  r0.linhas.forEach(l => { if(l.tipo === 'cliente') l.id = mapa[l.id]; });
+  salvar();
+  const preenchida = r0.linhas.some(l => l.st);
+  const id = novoId();
+  r0.rotaId = id;
+  perguntar(`${novos} cliente(s) novo(s) no cadastro. ${preenchida ? 'Esta planilha já veio preenchida: guardar como rota que voltou (entra no histórico e em quem deve)?' : 'Criar também uma rota com as cobranças desta planilha?'}`,
+    preenchida ? 'Guardar no histórico' : 'Criar rota', () => {
+      const r = {id, titulo: r0.titulo, criada: Date.now(), status: preenchida ? 'voltou' : 'montando', E: preenchida ? null : r0, resultado: preenchida ? r0 : null, voltou: preenchida ? Date.now() : null};
+      A.rotas.push(r); salvar(); rotaAberta = id; verRota = preenchida ? 'relatorio' : 'montar'; tela = 'rota'; desenha();
+    });
+  desenha();
+}
+
+/* ================= TELAS ================= */
+function desenha(){
+  document.querySelectorAll('nav.abas button').forEach(b => b.classList.toggle('on', b.dataset.t === (tela === 'rota' ? 'rotas' : tela)));
+  $('#subt').textContent = `${A.clientes.filter(c => c.ativo !== false).length} clientes · ${A.locais.length} locais · ${A.rotas.length} rotas`;
+  if(tela === 'rotas') telaRotas();
+  else if(tela === 'rota') telaRota();
+  else if(tela === 'clientes') telaClientes();
+  else telaAjustes();
+}
+
+function telaRotas(){
+  const s = saldos();
+  const dev = A.clientes.map(c => ({c, d: s[c.id]})).filter(x => x.d && x.d.deve > 0).sort((a,b) => b.d.deve - a.d.deve);
+  const tot = dev.reduce((t,x) => t + x.d.deve, 0);
+  const rotas = [...A.rotas].sort((a,b) => b.criada - a.criada);
+  const ST = {montando:'Montando', enviada:'Enviada', voltou:'Voltou'};
+  $('#tela').innerHTML = `
+    ${!A.clientes.length ? `<div class="box vazio-box"><h3>Comece pelo cadastro</h3><p>Importe a planilha que vocês já usam: os locais e os clientes entram sozinhos.</p><button class="btn" data-ac="importar">Importar planilha antiga</button></div>` : ''}
+    <div class="box">
+      <button class="btn" data-ac="nova">+ Nova rota</button>
+      <button class="btn sec" data-ac="resultado">Abrir resultado do entregador</button>
+    </div>
+    <div class="box"><h3>Rotas</h3>
+      ${rotas.length ? rotas.map(r => {
+        const n = (r.resultado || r.E).linhas.filter(l => l.tipo === 'cliente').length;
+        const t = comRota(r.resultado || r.E, totais);
+        return `<button class="cli" data-rota="${esc(r.id)}" style="grid-template-columns:minmax(0,1fr) auto">
+          <span><span class="nm">${esc(r.titulo)}</span><br><span class="det">${n} clientes · ${r.resultado ? 'recebeu ' + esc(brl(t.rec)) + ' de ' : 'cobrar '}${esc(brl(t.cob))}</span></span>
+          <span class="pill ${esc(r.status)}">${esc(ST[r.status] || r.status)}</span></button>`; }).join('') : '<p class="nota">Nenhuma rota ainda.</p>'}
+    </div>
+    <div class="box"><h3>Quem está devendo</h3>
+      <p>Pela última rota que voltou de cada cliente. Total: <b class="deve">${esc(brl(tot))}</b></p>
+      ${dev.length ? dev.slice(0, 40).map(x => `<div class="linha"><span><b style="white-space:normal">${esc(x.c.nome)}</b><br><span class="nota">${esc((localDe(x.c.localId)||{}).nome || '')} · ${esc(x.d.rota)}</span></span><b class="deve">${esc(brl(x.d.deve))}</b></div>`).join('') : '<p class="nota">Ninguém devendo ou nenhuma rota voltou ainda.</p>'}
+    </div>`;
+}
+
+function telaRota(){
+  const r = rotaDe(rotaAberta); if(!r){ tela = 'rotas'; return desenha(); }
+  if(verRota === 'relatorio' && r.resultado) return telaRelatorio(r);
+  if(!r.E){ verRota = 'relatorio'; return telaRelatorio(r); }
+  const s = saldos();
+  const t = comRota(r.E, totais);
+  let html = `<button class="voltar" data-ac="rotas">‹ Rotas</button>
+    <div class="box">
+      <label class="lbl" for="rTit" style="margin-top:0">Nome da rota</label>
+      <input class="campo" id="rTit" value="${esc(r.titulo)}">
+      <div class="kpi"><div><small>Clientes</small><b>${t.n}</b></div><div><small>A cobrar</small><b>${esc(brl(t.cob))}</b></div><div><small>Situação</small><b style="font-size:16px">${r.status === 'montando' ? 'Montando' : r.status === 'enviada' ? 'Enviada' : 'Voltou'}</b></div></div>
+      <button class="btn sec" data-ac="sugerir">Preencher cobranças com o que cada um deve</button>
+      <button class="btn sec" data-ac="atualizar">Atualizar pela lista do cadastro</button>
+      ${r.resultado ? '<button class="btn sec" data-ac="verrel">Ver o resultado que voltou</button>' : ''}
+    </div>`;
+  comRota(r.E, () => {
+    for(const g of grupos()){
+      html += `<h2 class="bairro">${esc(g.nome)}<span>${g.clientes.length} clientes</span></h2>`;
+      html += g.clientes.map(c => {
+        const sg = s[c.id] ? Math.round((s[c.id].deve + s[c.id].ovos)*100)/100 : null;
+        const cob = num(c.cob);
+        return `<button class="cli" data-linha="${esc(c.id)}" style="grid-template-columns:minmax(0,1fr) auto">
+          <span><span class="nm">${esc(c.nome)}</span><br><span class="det">${esc(ovosTxt(c) || 'sem ovo definido')}${c.obs1 ? ' · ' + esc(c.obs1) : ''}</span>${sg != null && sg !== (cob || 0) ? `<br><span class="sug">sugestão: ${esc(brl(sg))}</span>` : ''}</span>
+          <span class="val">${cob != null ? `<small>cobrar</small><b>${esc(brl(cob))}</b>` : '<small>nada a cobrar</small>'}</span></button>`;
+      }).join('') + `<button class="add" data-addlocal="${esc(g.nome)}">+ Cliente nesta rota em ${esc(g.nome)}</button>`;
+    }
+  });
+  html += `<div class="box"><button class="btn" data-ac="enviar">Enviar rota ao entregador</button>
+    <p class="nota">Gera o arquivo ROTA para mandar pelo WhatsApp. Pode enviar de novo se mudar alguma coisa.</p>
+    <button class="btn perigo" data-ac="apagar">Apagar esta rota</button></div>`;
+  $('#tela').innerHTML = html;
+}
+
+function telaRelatorio(r){
+  const res = r.resultado;
+  const html = comRota(res, () => {
+    const t = totais(), dif = Math.round((t.desp + t.bolsa - t.rec)*100)/100;
+    const k = x => clientes().filter(c => !c.fora && c.st === x).length;
+    let h = `<button class="voltar" data-ac="rotas">‹ Rotas</button>
+      <div class="box"><h3>${esc(r.titulo)}</h3><p>Resultado aberto em ${esc(new Date(r.voltou || Date.now()).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}))}</p>
+      <div class="kpi"><div><small>A cobrar</small><b>${esc(brl(t.cob))}</b></div><div><small>Recebido</small><b style="color:#2E7D32">${esc(brl(t.rec))}</b></div><div><small>Falta</small><b class="deve">${esc(brl(Math.max(0, t.falta)))}</b></div></div>
+      <div class="leg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><span class="badge S">S</span>${k('S')} pagaram tudo</div><div><span class="badge P">P</span>${k('P')} pagaram parte</div><div><span class="badge N">N</span>${k('N')} não pagaram</div><div><span class="badge F">F</span>${k('F')} só ovo</div></div>
+      <p style="margin-top:12px">Despesas ${esc(brl(t.desp))} · Bolsa ${esc(brl(t.bolsa))}${t.bolsa ? (dif === 0 ? ' · bateu com o recebido' : ` · ${dif > 0 ? 'sobrou' : 'faltou'} ${esc(brl(Math.abs(dif)))}`) : ''}</p>
+      <button class="btn" data-ac="pdf">Baixar relatório (PDF)</button>
+      <button class="btn sec" data-ac="xlsx">Baixar planilha (Excel)</button>
+      <button class="btn sec" data-ac="texto">Copiar resumo em texto</button>
+      ${r.E ? '<button class="btn sec" data-ac="vermontar">Ver a rota que foi enviada</button>' : ''}
+      </div>
+      <div class="box"><h3>Por local</h3><table class="tb"><thead><tr><th>Local</th><th>Cobrar</th><th>Recebido</th><th>Falta</th></tr></thead><tbody>`;
+    const gs = grupos();
+    for(const g of gs){ const a = g.clientes.filter(c => !c.fora); const sm = f => a.reduce((x,c) => x + (f(c)||0), 0);
+      h += `<tr><td><b style="color:var(--bairro)">${esc(g.nome)}</b></td><td>${esc(brl(sm(c => num(c.cob))))}</td><td>${esc(brl(sm(c => num(c.pg))))}</td><td>${esc(brl(sm(falta)))}</td></tr>`; }
+    h += `</tbody></table></div>`;
+    for(const g of gs){
+      const a = g.clientes.filter(c => !c.fora);
+      h += `<details class="loc"><summary>${esc(g.nome)}<span>${esc(brl(a.reduce((x,c) => x + (num(c.pg)||0), 0)))} de ${esc(brl(a.reduce((x,c) => x + (num(c.cob)||0), 0)))}</span></summary>
+        ${g.clientes.map(c => `<div class="linha"><span style="display:flex;gap:10px;align-items:center"><span class="badge ${esc(c.st)}" style="width:34px;height:34px;font-size:15px;flex:none">${esc(c.fora ? '–' : (c.st || '?'))}</span><span><b style="white-space:normal">${esc(c.nome)}</b><br><span class="nota">${esc([ovosTxt(c), c.obs2, c.obs1, c.fora ? 'NÃO PASSOU' : ''].filter(Boolean).join(' · '))}</span></span></span>
+          <span style="text-align:right;font-size:14px">${num(c.pg) ? 'pagou ' + esc(brl(num(c.pg))) : ''}${falta(c) ? `<br><b class="deve">deve ${esc(brl(falta(c)))}</b>` : ''}</span></div>`).join('')}</details>`;
+    }
+    return h;
+  });
+  $('#tela').innerHTML = html;
+}
+
+function telaClientes(){
+  const q = norm(busca);
+  const s = saldos();
+  let html = `<div class="busca"><input id="busca" type="search" placeholder="Procurar cliente…" value="${esc(busca)}" autocomplete="off"></div>
+    <div class="box" style="margin-top:4px"><button class="btn sec" data-ac="locais">Organizar locais (${A.locais.length})</button></div>`;
+  if(!A.locais.length) html += `<div class="box vazio-box"><h3>Nenhum local ainda</h3><p>Importe a planilha antiga em Ajustes ou crie os locais.</p><button class="btn" data-ac="importar">Importar planilha antiga</button></div>`;
+  for(const L of A.locais){
+    const cs = A.clientes.filter(c => c.localId === L.id && (!q || norm(c.nome).includes(q)));
+    if(q && !cs.length) continue;
+    html += `<h2 class="bairro">${esc(L.nome)}<span>${cs.length}</span></h2>` + cs.map(c => {
+      const d = s[c.id];
+      return `<button class="cli ${c.ativo === false ? 'fora' : ''}" data-cli="${esc(c.id)}" style="grid-template-columns:minmax(0,1fr) auto">
+        <span><span class="nm">${esc(c.nome)}</span><br><span class="det">${esc(ovosTxt(c) || 'sem ovo de sempre')}${c.ativo === false ? ' · fora das rotas' : ''}</span></span>
+        <span class="val">${d && d.deve > 0 ? `<small>deve</small><b class="deve">${esc(brl(d.deve))}</b>` : ''}</span></button>`; }).join('') +
+      (q ? '' : `<button class="add" data-novocli="${esc(L.id)}">+ Cliente em ${esc(L.nome)}</button>`);
+  }
+  $('#tela').innerHTML = html;
+}
+
+function telaAjustes(){
+  $('#tela').innerHTML = `
+    <div class="box"><h3>Importar planilha antiga</h3><p>Abra uma planilha do Numbers ou Excel no formato de sempre. Os locais e os clientes entram no cadastro. Se ela vier preenchida, entra também no histórico.</p>
+      <button class="btn" data-ac="importar">Importar planilha</button></div>
+    <div class="box"><h3>Tipos de ovo</h3><p>Toque num tipo para tirar.</p>
+      <div class="chips">${A.tipos.map(t => `<button data-rmtipo="${esc(t)}">${esc(t)} ×</button>`).join('')}</div>
+      <div class="g2" style="margin-top:10px;grid-template-columns:minmax(0,1fr) auto;align-items:center"><input class="campo" id="tipoNovo" placeholder="Novo tipo, ex.: JUMBO"><button class="btn" data-ac="addtipo" style="margin:0;width:auto;padding:0 18px">Adicionar</button></div></div>
+    <div class="box"><h3>Segurança</h3><p>Tudo fica gravado neste celular, em dois lugares. Guarde uma cópia de vez em quando no WhatsApp ou em Arquivos: se trocar de celular, é com ela que você volta tudo.</p>
+      <button class="btn" data-ac="backup">Guardar uma cópia de tudo</button>
+      <button class="btn sec" data-ac="restaurar">Abrir uma cópia guardada</button>
+      <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
+    <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
+  idbTodas('copias').then(cs => {
+    cs.sort((a,b) => b.em - a.em);
+    $('#copias') && ($('#copias').innerHTML = cs.length ? cs.slice(0, 12).map(c => `<div class="copia"><span><b>${esc(new Date(c.em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}))}</b>${esc(c.motivo)} · ${esc(c.nc)} clientes · ${esc(c.nr)} rotas</span><button class="mini" data-volta="${esc(c.em)}">Voltar</button></div>`).join('') : '<p class="nota">Nenhuma cópia ainda.</p>');
+  }).catch(() => {});
+}
+
+/* ----- gavetas ----- */
+function itensEditor(its){
+  return its.map((it, k) => {
+    const tp = normTipo(it.ovo); const lista = tp && !A.tipos.includes(tp) ? [tp, ...A.tipos] : A.tipos;
+    return `<div class="item"><div class="itop"><span>${its.length > 1 ? 'Ovo ' + (k+1) : 'Tipo de ovo'}</span>${its.length > 1 ? `<button class="mini" data-rmitem="${k}">Tirar este</button>` : ''}</div>
+      <div class="chips rolar">${lista.map(t => `<button data-tipo="${esc(t)}" data-k="${k}" class="${tp === t ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>
+      <div class="g2"><div><label class="lbl" for="q${k}">Quantidade</label><input class="campo" id="q${k}" data-it="${k}" data-fi="qtd" value="${esc(it.qtd)}" placeholder="0"></div>
+      <div><label class="lbl" for="p${k}">Preço (R$)</label><input class="campo" id="p${k}" data-it="${k}" data-fi="preco" inputmode="decimal" value="${esc(it.preco)}" placeholder="0"></div></div>
+      <div class="chips" style="margin-top:8px">${QTDS.map(q => `<button data-qtd="${esc(q)}" data-k="${k}" class="${limpa(it.qtd).toUpperCase() === q.toUpperCase() ? 'on' : ''}">${esc(q)}</button>`).join('')}</div></div>`;
+  }).join('') + '<button class="add" data-ac="maisovo">+ Outro tipo de ovo</button>';
+}
+const PAGS = ['PRAZO','AVISTA','COBRAR'];
+function gavetaLinha(id){
+  const r = rotaDe(rotaAberta); const c = r.E.linhas.find(l => l.id === id); if(!c) return;
+  aberto = {tipo:'linha', id};
+  const d = saldos()[id]; const sg = d ? Math.round((d.deve + d.ovos)*100)/100 : null;
+  abreGaveta(`<div class="alca"></div>
+    <div class="gav-top"><div><div class="bai">${esc(comRota(r.E, () => bairroDe(id)))}</div><h3>${esc(c.nome)}</h3></div><button class="x" data-ac="fechar" aria-label="Fechar">×</button></div>
+    <label class="lbl" for="gCob">Cobrança nesta rota (R$)</label>
+    <input class="campo" id="gCob" data-campo="cob" inputmode="decimal" value="${esc(c.cob)}" placeholder="0">
+    ${sg != null ? `<div class="chips" style="margin-top:8px"><button data-ac="usarsug">Usar ${esc(brl(sg))}</button></div><p class="nota">Deve ${esc(brl(d.deve))} + ovos deixados ${esc(brl(d.ovos))} na rota ${esc(d.rota)}.</p>` : ''}
+    <span class="lbl">Pagamento</span>
+    <div class="chips">${PAGS.map(p => `<button data-pag="${p}" class="${limpa(c.pag).toUpperCase() === p ? 'on' : ''}">${p}</button>`).join('')}</div>
+    <span class="lbl">Ovos para deixar</span>
+    ${itensEditor(itensDe(c))}
+    <label class="lbl" for="gObs1">Recado para o entregador (OBS 1)</label>
+    <input class="campo" id="gObs1" data-campo="obs1" value="${esc(c.obs1)}" placeholder="Ex.: 40+200=240">
+    <button class="btn perigo" data-ac="tiradarota">Tirar este cliente desta rota</button>
+    <div class="fixo"><button class="btn sec" data-ac="fechar">Fechar</button><button class="btn" data-ac="proxlinha">Próximo ›</button></div>`);
+}
+function gavetaCliente(id){
+  const c = cliDe(id); if(!c) return;
+  if(!c.itens || !c.itens.length) c.itens = [{ovo:'', qtd:'', preco:''}];
+  aberto = {tipo:'cli', id};
+  const d = saldos()[id]; const h = historico(id);
+  const ls = A.clientes.filter(x => x.localId === c.localId);
+  abreGaveta(`<div class="alca"></div>
+    <div class="gav-top"><div><div class="bai">${esc((localDe(c.localId)||{}).nome || '')}</div><h3>${esc(c.nome)}</h3></div><button class="x" data-ac="fechar" aria-label="Fechar">×</button></div>
+    ${d ? `<div class="cobra"><span>Ainda deve<br><span class="nota">rota ${esc(d.rota)}</span></span><b class="deve">${esc(brl(d.deve))}</b></div><p class="nota">Ovos deixados na última rota: ${esc(brl(d.ovos))}. Próxima cobrança sugerida: <b>${esc(brl(d.deve + d.ovos))}</b>.</p>` : ''}
+    <label class="lbl" for="cNome">Nome</label><input class="campo" id="cNome" data-cc="nome" value="${esc(c.nome)}">
+    <label class="lbl" for="cLocal">Local</label>
+    <select class="sel" id="cLocal">${A.locais.map(L => `<option value="${esc(L.id)}" ${L.id === c.localId ? 'selected' : ''}>${esc(L.nome)}</option>`).join('')}</select>
+    <span class="lbl">Posição no local (${ls.indexOf(c)+1} de ${ls.length})</span>
+    <div class="ordem"><button class="mini" data-ac="subir">↑ Subir</button><button class="mini" data-ac="descer">↓ Descer</button></div>
+    <span class="lbl">Pagamento</span>
+    <div class="chips">${PAGS.map(p => `<button data-pag="${p}" class="${limpa(c.pag).toUpperCase() === p ? 'on' : ''}">${p}</button>`).join('')}</div>
+    <span class="lbl">Ovo de sempre</span>
+    ${itensEditor(c.itens)}
+    <label class="lbl" for="cObs">Anotação</label><input class="campo" id="cObs" data-cc="obs" value="${esc(c.obs || '')}">
+    <span class="lbl">Histórico</span>
+    ${h.length ? h.map(x => `<div class="linha"><span><b style="white-space:normal">${esc(x.rota)}</b><br><span class="nota">${esc(x.ovos || '')}</span></span><span style="text-align:right;font-size:14px"><span class="badge ${esc(x.st)}" style="width:30px;height:30px;font-size:14px;display:inline-grid">${esc(x.st || '?')}</span><br>${x.pg ? 'pagou ' + esc(brl(x.pg)) : ''}${x.falta ? ' deve ' + esc(brl(x.falta)) : ''}</span></div>`).join('') : '<p class="nota">Ainda sem rotas que voltaram.</p>'}
+    <button class="btn sec" data-ac="ativo">${c.ativo === false ? 'Voltar a entrar nas rotas' : 'Tirar das próximas rotas'}</button>
+    <button class="btn perigo" data-ac="apagarcli">Apagar cliente</button>
+    <div class="fixo" style="grid-template-columns:1fr"><button class="btn" data-ac="fechar">Pronto</button></div>`);
+}
+function gavetaLocais(){
+  aberto = {tipo:'locais'};
+  abreGaveta(`<div class="alca"></div>
+    <div class="gav-top"><div><h3>Locais</h3><p class="nota">Na ordem em que a rota passa.</p></div><button class="x" data-ac="fechar" aria-label="Fechar">×</button></div>
+    ${A.locais.map((L, i) => `<div class="item"><input class="campo" data-loc="${esc(L.id)}" value="${esc(L.nome)}" aria-label="Nome do local">
+      <div class="ordem" style="margin-top:8px"><button class="mini" data-locup="${i}">↑</button><button class="mini" data-locdown="${i}">↓</button>
+      <span class="nota" style="align-self:center">${A.clientes.filter(c => c.localId === L.id).length} clientes</span>
+      ${A.clientes.some(c => c.localId === L.id) ? '' : `<button class="mini" data-locdel="${esc(L.id)}">Apagar</button>`}</div></div>`).join('')}
+    <div class="g2" style="grid-template-columns:minmax(0,1fr) auto;align-items:center;margin-top:8px"><input class="campo" id="locNovo" placeholder="Novo local"><button class="btn" data-ac="addloc" style="margin:0;width:auto;padding:0 18px">Criar</button></div>
+    <div class="fixo" style="grid-template-columns:1fr"><button class="btn" data-ac="fechar">Pronto</button></div>`);
+}
+function gavetaAddNaRota(nomeLocal){
+  const r = rotaDe(rotaAberta);
+  const L = A.locais.find(l => norm(l.nome) === norm(nomeLocal));
+  const dentro = new Set(r.E.linhas.map(l => l.id));
+  const fora = L ? A.clientes.filter(c => c.localId === L.id && !dentro.has(c.id)) : [];
+  aberto = {tipo:'add', local: nomeLocal};
+  abreGaveta(`<div class="alca"></div>
+    <div class="gav-top"><div><div class="bai">${esc(nomeLocal)}</div><h3>Colocar cliente na rota</h3></div><button class="x" data-ac="fechar" aria-label="Fechar">×</button></div>
+    ${fora.length ? fora.map(c => `<button class="cli" data-poe="${esc(c.id)}" style="grid-template-columns:minmax(0,1fr)"><span><span class="nm">${esc(c.nome)}</span><br><span class="det">${esc(ovosTxt(c) || '')}</span></span></button>`).join('') : '<p class="nota">Todos os clientes deste local já estão na rota.</p>'}
+    <label class="lbl" for="novoNome">Ou um cliente novo</label>
+    <div class="g2" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><input class="campo" id="novoNome" placeholder="Nome do cliente"><button class="btn" data-ac="poenovo" style="margin:0;width:auto;padding:0 18px">Criar</button></div>`);
+}
+function poeNaRota(c, nomeLocal){
+  const r = rotaDe(rotaAberta); const ls = r.E.linhas;
+  let i = ls.findIndex(l => l.tipo === 'bairro' && norm(l.nome) === norm(nomeLocal));
+  const linha = linhaDe(c);
+  if(i < 0){ ls.push({tipo:'bairro', nome: nomeLocal}, linha); }
+  else { i++; while(i < ls.length && ls[i].tipo === 'cliente') i++; ls.splice(i, 0, linha); }
+  salvar();
+}
+
+/* ----- eventos ----- */
+document.querySelector('nav.abas').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; tela = b.dataset.t; desenha(); window.scrollTo(0,0); });
+$('#fundo').addEventListener('click', fechaGaveta);
+$('#tela').addEventListener('input', e => {
+  if(e.target.id === 'busca'){ busca = e.target.value; const pos = e.target.selectionStart; telaClientes(); const b = $('#busca'); b.focus(); try{ b.setSelectionRange(pos, pos); }catch(x){} return; }
+  if(e.target.id === 'rTit'){ const r = rotaDe(rotaAberta); r.titulo = e.target.value; if(r.E) r.E.titulo = r.titulo; salvar(); }
+});
+$('#tela').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const ac = b.dataset.ac;
+  if(b.dataset.rota){ rotaAberta = b.dataset.rota; const r = rotaDe(rotaAberta); verRota = r.resultado ? 'relatorio' : 'montar'; tela = 'rota'; desenha(); window.scrollTo(0,0); return; }
+  if(b.dataset.linha) return gavetaLinha(b.dataset.linha);
+  if(b.dataset.addlocal) return gavetaAddNaRota(b.dataset.addlocal);
+  if(b.dataset.cli) return gavetaCliente(b.dataset.cli);
+  if(b.dataset.novocli){ const c = {id: novoId(), nome: 'CLIENTE NOVO', localId: b.dataset.novocli, itens:[{ovo:'', qtd:'', preco:''}], pag:'PRAZO', obs:'', ativo:true}; A.clientes.push(c); salvar(); gavetaCliente(c.id); setTimeout(() => { const n = $('#cNome'); n && n.select(); }, 80); return; }
+  if(b.dataset.rmtipo){ A.tipos = A.tipos.filter(t => t !== b.dataset.rmtipo); salvar(); desenha(); return; }
+  if(b.dataset.volta){ const em = +b.dataset.volta; perguntar('Voltar tudo para esta cópia? O que está agora fica guardado como cópia.', 'Voltar', async () => { const c = await idbPega('copias', em); if(!c) return; await fazCopia('antes de voltar uma cópia'); A = JSON.parse(c.json); salvar(); tela = 'rotas'; desenha(); aviso('Voltou para a cópia escolhida.'); }); return; }
+  const r = rotaDe(rotaAberta);
+  if(ac === 'nova') novaRota();
+  else if(ac === 'resultado') $('#arqRes').click();
+  else if(ac === 'importar') $('#arqPlan').click();
+  else if(ac === 'rotas'){ tela = 'rotas'; desenha(); window.scrollTo(0,0); }
+  else if(ac === 'verrel'){ verRota = 'relatorio'; desenha(); window.scrollTo(0,0); }
+  else if(ac === 'vermontar'){ verRota = 'montar'; desenha(); window.scrollTo(0,0); }
+  else if(ac === 'enviar') enviarRota(r);
+  else if(ac === 'apagar') perguntar('Apagar a rota ' + r.titulo + '? Fica uma cópia de segurança.', 'Apagar', async () => { await fazCopia('antes de apagar rota'); A.rotas = A.rotas.filter(x => x.id !== r.id); salvar(); tela = 'rotas'; desenha(); });
+  else if(ac === 'sugerir'){
+    const s = saldos(); let n = 0;
+    for(const l of r.E.linhas){ if(l.tipo !== 'cliente' || !s[l.id]) continue; const v = Math.round((s[l.id].deve + s[l.id].ovos)*100)/100; l.cob = v ? String(v) : ''; l.orig = Object.assign(l.orig || {}, {cob: l.cob}); n++; }
+    salvar(); desenha(); aviso(n ? `Cobrança preenchida em ${n} clientes. Confira antes de enviar.` : 'Nenhuma rota voltou ainda para calcular.');
+  }
+  else if(ac === 'atualizar'){ r.E.linhas = linhasDoCadastro(r.E.linhas.filter(l => l.tipo === 'cliente')); salvar(); desenha(); aviso('Lista atualizada pelo cadastro. As cobranças digitadas ficaram.'); }
+  else if(ac === 'pdf' || ac === 'xlsx' || ac === 'texto'){
+    comRotaAsync(r.resultado, async () => {
+      try{
+        if(ac === 'pdf') oferecerArquivos([new File([gerarPdf()], 'RELATORIO ' + nomeBase() + '.pdf', {type:'application/pdf'})], 'Relatório pronto');
+        else if(ac === 'xlsx') oferecerArquivos([new File([await gerarXlsx()], nomeBase() + ' PREENCHIDA.xlsx', {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})], 'Planilha pronta');
+        else { await navigator.clipboard.writeText(resumoTexto()); aviso('Resumo copiado.'); }
+      }catch(err){ aviso(err && err.message ? err.message : 'Não deu agora.'); }
+    });
+  }
+  else if(ac === 'locais') gavetaLocais();
+  else if(ac === 'addtipo'){ const t = normTipo($('#tipoNovo').value); if(t && !A.tipos.includes(t)){ A.tipos.push(t); salvar(); } desenha(); }
+  else if(ac === 'backup'){ fazCopia('cópia guardada'); const h = new Date(); oferecerArquivos([new File([JSON.stringify({rotaAdmin: 1, dados: A})], `COPIA ADMIN ROTA ${String(h.getDate()).padStart(2,'0')}-${String(h.getMonth()+1).padStart(2,'0')} ${String(h.getHours()).padStart(2,'0')}h${String(h.getMinutes()).padStart(2,'0')}.json`, {type:'application/json'})], 'Cópia de tudo', 'Guarde no WhatsApp (mande para você mesmo) ou em Arquivos.'); }
+  else if(ac === 'restaurar') $('#arqBkp').click();
+});
+$('#gavIn').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b || !aberto) return;
+  const ac = b.dataset.ac;
+  if(ac === 'fechar') return fechaGaveta();
+  const r = rotaDe(rotaAberta);
+  if(aberto.tipo === 'linha' || aberto.tipo === 'cli'){
+    const alvo = aberto.tipo === 'linha' ? r.E.linhas.find(l => l.id === aberto.id) : cliDe(aberto.id);
+    const its = aberto.tipo === 'linha' ? itensDe(alvo) : alvo.itens;
+    const redes = () => { if(aberto.tipo === 'linha') sincroniza(alvo); salvar(); aberto.tipo === 'linha' ? gavetaLinha(alvo.id) : gavetaCliente(alvo.id); };
+    if(b.dataset.tipo){ const it = its[+b.dataset.k]; it.ovo = normTipo(it.ovo) === b.dataset.tipo ? '' : b.dataset.tipo; return redes(); }
+    if(b.dataset.qtd){ its[+b.dataset.k].qtd = b.dataset.qtd; return redes(); }
+    if(b.dataset.rmitem){ its.splice(+b.dataset.rmitem, 1); return redes(); }
+    if(b.dataset.pag){ alvo.pag = limpa(alvo.pag).toUpperCase() === b.dataset.pag ? '' : b.dataset.pag; return redes(); }
+    if(ac === 'maisovo'){ its.push({ovo:'', qtd:'', preco:''}); return redes(); }
+  }
+  if(aberto.tipo === 'linha'){
+    const c = r.E.linhas.find(l => l.id === aberto.id);
+    if(ac === 'usarsug'){ const d = saldos()[c.id]; c.cob = String(Math.round((d.deve + d.ovos)*100)/100); salvar(); gavetaLinha(c.id); }
+    else if(ac === 'tiradarota'){ r.E.linhas = r.E.linhas.filter(l => l.id !== c.id); salvar(); fechaGaveta(); aviso(c.nome + ' saiu desta rota.'); }
+    else if(ac === 'proxlinha'){ const cs = r.E.linhas.filter(l => l.tipo === 'cliente'); const i = cs.findIndex(l => l.id === c.id); if(cs[i+1]) gavetaLinha(cs[i+1].id); else fechaGaveta(); }
+  }
+  if(aberto.tipo === 'cli'){
+    const c = cliDe(aberto.id);
+    const ls = A.clientes.filter(x => x.localId === c.localId);
+    const troca = d => { const i = ls.indexOf(c), j = i + d; if(j < 0 || j >= ls.length) return; const a = A.clientes.indexOf(c), z = A.clientes.indexOf(ls[j]); [A.clientes[a], A.clientes[z]] = [A.clientes[z], A.clientes[a]]; salvar(); gavetaCliente(c.id); };
+    if(ac === 'subir') troca(-1);
+    else if(ac === 'descer') troca(1);
+    else if(ac === 'ativo'){ c.ativo = c.ativo === false; salvar(); gavetaCliente(c.id); }
+    else if(ac === 'apagarcli') perguntar('Apagar ' + c.nome + ' do cadastro? O histórico das rotas continua.', 'Apagar', () => { A.clientes = A.clientes.filter(x => x.id !== c.id); salvar(); fechaGaveta(); });
+  }
+  if(aberto.tipo === 'locais'){
+    const mv = (i, d) => { const j = i + d; if(j < 0 || j >= A.locais.length) return; [A.locais[i], A.locais[j]] = [A.locais[j], A.locais[i]]; salvar(); gavetaLocais(); };
+    if(b.dataset.locup) mv(+b.dataset.locup, -1);
+    else if(b.dataset.locdown) mv(+b.dataset.locdown, 1);
+    else if(b.dataset.locdel){ A.locais = A.locais.filter(l => l.id !== b.dataset.locdel); salvar(); gavetaLocais(); }
+    else if(ac === 'addloc'){ const n = limpa($('#locNovo').value).toUpperCase(); if(!n) return; A.locais.push({id: novoId(), nome: n}); salvar(); gavetaLocais(); }
+  }
+  if(aberto.tipo === 'add'){
+    if(b.dataset.poe){ poeNaRota(cliDe(b.dataset.poe), aberto.local); fechaGaveta(); aviso('Cliente colocado na rota.'); }
+    else if(ac === 'poenovo'){
+      const n = limpa($('#novoNome').value).toUpperCase(); if(!n) return;
+      const L = achaLocal(aberto.local);
+      const c = {id: novoId(), nome: n, localId: L.id, itens:[{ovo:'', qtd:'', preco:''}], pag:'PRAZO', obs:'', ativo:true};
+      A.clientes.push(c); poeNaRota(c, aberto.local); fechaGaveta(); gavetaLinha(c.id);
+    }
+  }
+});
+$('#gavIn').addEventListener('input', e => {
+  if(!aberto) return; const el = e.target;
+  const r = rotaDe(rotaAberta);
+  if(aberto.tipo === 'linha'){
+    const c = r.E.linhas.find(l => l.id === aberto.id);
+    if(el.dataset.it != null){ itensDe(c)[+el.dataset.it][el.dataset.fi] = el.value; sincroniza(c); }
+    else if(el.dataset.campo){ c[el.dataset.campo] = el.value; if(el.dataset.campo === 'cob') c.orig = Object.assign(c.orig || {}, {cob: el.value}); }
+    salvar();
+  } else if(aberto.tipo === 'cli'){
+    const c = cliDe(aberto.id);
+    if(el.dataset.it != null) c.itens[+el.dataset.it][el.dataset.fi] = el.value;
+    else if(el.dataset.cc) c[el.dataset.cc] = el.dataset.cc === 'nome' ? el.value.toUpperCase() : el.value;
+    salvar();
+  } else if(aberto.tipo === 'locais' && el.dataset.loc){
+    const L = localDe(el.dataset.loc); L.nome = el.value.toUpperCase(); salvar();
+  }
+});
+$('#gavIn').addEventListener('change', e => {
+  if(aberto && aberto.tipo === 'cli' && e.target.id === 'cLocal'){
+    const c = cliDe(aberto.id); c.localId = e.target.value;
+    A.clientes = A.clientes.filter(x => x !== c); A.clientes.push(c); salvar(); gavetaCliente(c.id);
+  }
+});
+$('#arqRes').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return; try{ await abrirResultado(f); }catch(err){ aviso('Não consegui abrir: ' + (err.message || 'arquivo diferente')); } });
+$('#arqPlan').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return; try{ if(!window.XLSX) throw new Error('o leitor de planilhas não carregou.'); await importarPlanilha(f); }catch(err){ aviso('Não consegui abrir: ' + (err.message || 'arquivo diferente')); } });
+$('#arqBkp').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try{ const d = JSON.parse(await f.text()); if(!d || !d.dados || !Array.isArray(d.dados.clientes)) throw new Error('esta não é uma cópia do administrador.');
+    perguntar('Trocar tudo pelo que está nesta cópia? O que está agora fica guardado como cópia automática.', 'Trocar', async () => { await fazCopia('antes de abrir cópia'); A = d.dados; salvar(); tela = 'rotas'; desenha(); aviso('Cópia aberta.'); });
+  }catch(err){ aviso('Não consegui abrir: ' + (err.message || 'arquivo diferente')); }
+});
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && aberto) fechaGaveta(); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && A){ try{ localStorage.setItem(CHAVE_A, JSON.stringify(A)); }catch(e){} } });
+
+/* ----- início ----- */
+A = carregarLocal() || base();
+if(!A.tipos) A.tipos = base().tipos;
+desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
+(async () => { try{ const txt = await idbPega('kv', 'tudo'); if(!txt) return; const d = JSON.parse(txt); if(d && Array.isArray(d.clientes) && (!carregarLocal() || (d.salvo||0) > (A.salvo||0))){ A = d; desenha(); mostraSalvo(); aviso('Dados recuperados da cópia de segurança.'); } }catch(e){} })();
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
