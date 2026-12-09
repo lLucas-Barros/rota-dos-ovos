@@ -205,6 +205,8 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
 .fixo .btn{margin:0}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:50;font-weight:600;display:none;max-width:90vw;text-align:center}
 .toast.on{display:block}
+.toast .desf{display:block;margin:8px auto 0;border:0;border-radius:10px;background:var(--gema);color:var(--gemaInk);font:inherit;font-weight:800;padding:9px 18px}
+.acoesDir .rU{background:#6B6253;color:#fff}
 .vazio{text-align:center;color:var(--mut);padding:30px 10px}
 .file{display:none}
 .salvo{font-size:13px;margin-top:4px;color:#9BE08C;font-weight:600}
@@ -470,13 +472,24 @@ function entende(c){
 /* ações rápidas do arrasto para a direita */
 function rapidas(c){
   const cob = num(c.cob) || 0, ficou = !c.recusou && itensDe(c).some(i => limpa(i.qtd));
-  if(cob > 0) return ficou ? [['nao', 'Ficou ·<br>não pagou', 'rN'], ['dep', 'Ficou ·<br>deposita', 'rD']] : [['nao', 'Não<br>pagou', 'rN'], ['dep', 'Vai<br>depositar', 'rD']];
-  return ficou ? [['fic', 'Ficou', 'rF']] : [];
+  const des = c.st ? [['desf', '↩︎<br>Desfazer', 'rU']] : [];
+  if(cob > 0) return des.concat(ficou ? [['nao', 'Ficou ·<br>não pagou', 'rN'], ['dep', 'Ficou ·<br>deposita', 'rD']] : [['nao', 'Não<br>pagou', 'rN'], ['dep', 'Vai<br>depositar', 'rD']]);
+  return des.concat(ficou ? [['fic', 'Ficou', 'rF']] : []);
+}
+const CAMPOS_RAP = ['pg', 'v2', 'manual', 'deposita', 'st', 'obs2'];
+function desfazRapida(c){ // volta o cliente para como estava antes da ação rápida (ou desmarca)
+  const a = c.antesRap;
+  if(a) CAMPOS_RAP.forEach(k => { if(a[k] === undefined) delete c[k]; else c[k] = a[k]; });
+  else { c.pg = ''; c.st = ''; c.obs2 = c.recusou ? 'NÃO QUIS' : ''; c.deposita = false; c.manual = false; c.v2 = true; }
+  delete c.antesRap;
+  salvar(); desenhaTudo(); aviso('↩︎ ' + c.nome + ' voltou como estava.');
 }
 function aplicaRapida(c, k){
+  if(k === 'desf') return desfazRapida(c);
+  if(!c.antesRap){ const a = {}; CAMPOS_RAP.forEach(x => a[x] = c[x]); c.antesRap = a; }
   c.pg = '0'; c.v2 = true; c.manual = false; c.deposita = k === 'dep';
   aplica(c); salvar(); desenhaTudo();
-  const t = entende(c).txt; aviso('✓ ' + c.nome + ': ' + t + (c.deposita && !/deposit/i.test(t) ? ' Vai depositar.' : ''));
+  const t = entende(c).txt; aviso('✓ ' + c.nome + ': ' + t + (c.deposita && !/deposit/i.test(t) ? ' Vai depositar.' : ''), 'Desfazer', () => desfazRapida(c));
 }
 function aplica(c){ // grava a letra e a OBS 2 calculadas (só quando já foi dito quanto recebeu)
   if(c.manual || !c.v2) return;
@@ -1053,7 +1066,7 @@ function telaAjustes(){
       <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 32. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 33. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" data-ac="atualizar">Atualizar o app agora</button>
     </div>
     <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
@@ -1293,7 +1306,7 @@ desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '32';
+const VERSAO = '33';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
