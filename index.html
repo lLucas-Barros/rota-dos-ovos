@@ -73,6 +73,11 @@ h2.bairro span{color:var(--mut);font-weight:600;font-size:13px}
 .linhaCli.levantado .xcli{visibility:hidden}
 #lista.ordenando .linhaCli:not(.levantado) .cli{transition:transform .15s}
 .linhaCli.aberta .cli{transform:translateX(-80px)}
+.linhaCli.abertaDir .cli{transform:translateX(var(--ad))}
+.acoesDir{position:absolute;left:0;top:0;bottom:0;display:flex}
+.acoesDir button{width:92px;border:0;font:inherit;font-size:13px;font-weight:800;line-height:1.15;padding:0 6px}
+.acoesDir .rN{background:#D93A2B;color:#fff}.acoesDir .rD{background:#E0A21B;color:#2A1D00}.acoesDir .rF{background:#3B86D1;color:#fff}
+.linhaCli.levantado .acoesDir{visibility:hidden}
 .xcli{position:absolute;right:0;top:0;bottom:0;width:80px;border:0;background:#D93A2B;color:#fff;font-size:30px;font-weight:800;line-height:1;padding:0 0 0 6px}
 .cli.cliVazio{background:repeating-linear-gradient(-45deg,var(--card) 0 10px,color-mix(in srgb,var(--N) 10%,var(--card)) 10px 20px);border:1.5px dashed var(--N);border-left:6px solid var(--N)}
 .cli.cliVazio .nm{color:var(--tVerm)}
@@ -279,7 +284,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 18. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 19. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -572,6 +577,17 @@ function entende(c){
   if(c.recusou) ob.push('NÃO QUIS');
   return {st, obs2: ob.join('/'), txt, deve};
 }
+/* ações rápidas do arrasto para a direita */
+function rapidas(c){
+  const cob = num(c.cob) || 0, ficou = !c.recusou && itensDe(c).some(i => limpa(i.qtd));
+  if(cob > 0) return ficou ? [['nao', 'Ficou ·<br>não pagou', 'rN'], ['dep', 'Ficou ·<br>deposita', 'rD']] : [['nao', 'Não<br>pagou', 'rN'], ['dep', 'Vai<br>depositar', 'rD']];
+  return ficou ? [['fic', 'Ficou', 'rF']] : [];
+}
+function aplicaRapida(c, k){
+  c.pg = '0'; c.v2 = true; c.manual = false; c.deposita = k === 'dep';
+  aplica(c); salvar(); desenhaTudo();
+  const t = entende(c).txt; aviso('✓ ' + c.nome + ': ' + t + (c.deposita && !/deposit/i.test(t) ? ' Vai depositar.' : ''));
+}
 function aplica(c){ // grava a letra e a OBS 2 calculadas (só quando já foi dito quanto recebeu)
   if(c.manual || !c.v2) return;
   if(limpa(c.pg) === ''){ c.st = ''; c.obs2 = c.recusou ? 'NÃO QUIS' : ''; return; }
@@ -588,12 +604,13 @@ function proxCobranca(c){ // quanto o cliente fica devendo para a próxima rota
 /* arrastar o cliente para a esquerda mostra o X de tirar da planilha */
 function ativaArrastar(box){
   let ini = null, linha = null, dx = 0, mexeu = false, arrastou = 0;
-  const fechaOutras = exc => box.querySelectorAll('.linhaCli.aberta').forEach(l => { if(l !== exc) l.classList.remove('aberta'); });
+  const fechaOutras = exc => box.querySelectorAll('.linhaCli.aberta, .linhaCli.abertaDir').forEach(l => { if(l !== exc) l.classList.remove('aberta', 'abertaDir'); });
+  const larguraDir = l => { const a = l.querySelector('.acoesDir'); return a ? a.offsetWidth : 0; };
   box.addEventListener('touchstart', e => {
     const l = e.target.closest('.linhaCli');
-    if(!l || e.target.closest('.xcli')){ ini = null; return; }
+    if(!l || e.target.closest('.xcli') || e.target.closest('.acoesDir')){ ini = null; return; }
     linha = l; dx = 0; mexeu = false;
-    ini = {x: e.touches[0].clientX, y: e.touches[0].clientY, aberta: l.classList.contains('aberta')};
+    ini = {x: e.touches[0].clientX, y: e.touches[0].clientY, base: l.classList.contains('aberta') ? -80 : l.classList.contains('abertaDir') ? larguraDir(l) : 0, dir: larguraDir(l)};
   }, {passive:true});
   box.addEventListener('touchmove', e => {
     if(!ini) return;
@@ -603,20 +620,20 @@ function ativaArrastar(box){
       if(Math.abs(ddx) < 10) return;
       mexeu = true; linha.classList.add('arrastando'); fechaOutras(linha);
     }
-    dx = Math.max(-100, Math.min(0, ddx + (ini.aberta ? -80 : 0)));
+    dx = Math.max(-100, Math.min(ini.dir ? ini.dir + 20 : 0, ddx + ini.base));
     linha.querySelector('.cli').style.transform = `translateX(${dx}px)`;
   }, {passive:true});
   const solta = () => {
     if(!ini || !mexeu){ ini = null; return; }
     linha.classList.remove('arrastando'); linha.querySelector('.cli').style.transform = '';
-    linha.classList.toggle('aberta', dx < -40); ini = null; arrastou = Date.now();
+    linha.classList.toggle('aberta', dx < -40); linha.classList.toggle('abertaDir', ini.dir > 0 && dx > Math.min(60, ini.dir / 2)); ini = null; arrastou = Date.now();
   };
   box.addEventListener('touchend', solta); box.addEventListener('touchcancel', solta);
   box.addEventListener('click', e => {
-    if(e.target.closest('.xcli')) return;
+    if(e.target.closest('.xcli') || e.target.closest('.acoesDir')) return;
     if(Date.now() - arrastou < 400){ e.stopPropagation(); e.preventDefault(); return; }
-    const aberta = box.querySelector('.linhaCli.aberta');
-    if(aberta && !e.target.closest('.xcli')){ aberta.classList.remove('aberta'); e.stopPropagation(); e.preventDefault(); }
+    const aberta = box.querySelector('.linhaCli.aberta, .linhaCli.abertaDir');
+    if(aberta){ aberta.classList.remove('aberta', 'abertaDir'); e.stopPropagation(); e.preventDefault(); }
   }, true);
 }
 /* só sai da planilha por completo quem não tem pedido nem cobrança */
@@ -680,7 +697,9 @@ function cartao(c){
   else if(cob) val = `<small class="verm">cobrar</small><b class="verm">${esc(brl(cob))}</b>`;
   const trava = !!motivoFica(c);
   if(!trava && !c.fora) val = '<small class="vaziotag">vazio<br>arraste ←</small>';
-  return `<div class="linhaCli"><button class="cli ${c.fora?'fora':''} ${c.st && !c.fora ? 'st' + esc(c.st) : ''} ${!trava && !c.fora ? 'cliVazio' : ''}" data-id="${esc(c.id)}">
+  const rap = c.fora ? [] : rapidas(c);
+  const dir = rap.length ? `<div class="acoesDir">${rap.map(([k, t, cls]) => `<button class="${cls}" data-rap="${k}" data-rid="${esc(c.id)}">${t}</button>`).join('')}</div>` : '';
+  return `<div class="linhaCli"${rap.length ? ` style="--ad:${rap.length * 92}px"` : ''}>${dir}<button class="cli ${c.fora?'fora':''} ${c.st && !c.fora ? 'st' + esc(c.st) : ''} ${!trava && !c.fora ? 'cliVazio' : ''}" data-id="${esc(c.id)}">
     <span class="badge ${esc(c.st)}">${esc(c.st || '?')}</span>
     <span><span class="nm">${esc(c.nome)}</span><br><span class="det">${esc(det || 'sem pedido')}${c.obs2 ? ' · ' + esc(c.obs2) : ''}</span></span>
     <span class="val">${val}</span></button><button class="xcli ${trava ? 'trava' : ''}" data-x="${esc(c.id)}" aria-label="Tirar ${esc(c.nome)} da planilha">×</button></div>`;
@@ -1102,7 +1121,7 @@ function ativaOrdem(box){
   const cancela = () => { clearTimeout(timer); timer = null; };
   box.addEventListener('touchstart', e => {
     const l = e.target.closest('.linhaCli');
-    if(!l || e.target.closest('.xcli') || l.classList.contains('aberta') || e.touches.length > 1) return;
+    if(!l || e.target.closest('.xcli') || e.target.closest('.acoesDir') || l.classList.contains('aberta') || l.classList.contains('abertaDir') || e.touches.length > 1) return;
     const t = e.touches[0]; ini = {x: t.clientX, y: t.clientY}; cancela();
     timer = setTimeout(() => {
       timer = null; linha = l; pega = ini.y - l.getBoundingClientRect().top;
@@ -1146,6 +1165,8 @@ ativaOrdem($('#lista'));
 ativaArrastar($('#lista'));
 $('#lista').addEventListener('click', e => {
   if(e.target.closest('[data-abrir]')) return $('#arq').click();
+  const rp = e.target.closest('[data-rap]');
+  if(rp){ const cl = clientes().find(k => k.id === rp.dataset.rid); if(cl) aplicaRapida(cl, rp.dataset.rap); return; }
   const x = e.target.closest('[data-x]');
   if(x){
     const cl = clientes().find(k => k.id === x.dataset.x); if(!cl) return;
@@ -1275,7 +1296,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '18';
+const VERSAO = '19';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
