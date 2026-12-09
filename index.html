@@ -222,6 +222,11 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
       <p>Apaga tudo o que foi marcado nesta rota e volta para a lista em branco.</p>
       <button class="btn perigo" id="limpar">Limpar marcações</button>
     </div>
+    <div class="box">
+      <h3>Atualizar o app</h3>
+      <p>Versão 7. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <button class="btn sec" id="atualizar">Atualizar o app agora</button>
+    </div>
   </section>
 </main>
 
@@ -998,7 +1003,37 @@ $('#tiposLista').addEventListener('click', e => { const b = e.target.closest('[d
 const addTipo = () => { const t = normTipo($('#tipoNovo').value); if(!t) return; if(!TIPOS.includes(t)){ TIPOS.push(t); salvaTipos(); } $('#tipoNovo').value = ''; desenhaTipos(); aviso('Tipo ' + t + ' adicionado.'); };
 $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
-if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- atualizar o app ---------- */
+const VERSAO = '7';
+let regSW = null;
+async function atualizarApp(btn){
+  const t0 = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'Procurando versão nova…'; }
+  try{
+    const r = await fetch('sw.js?x=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error('rede');
+    const nova = ((await r.text()).match(/rota-ovos-v(\d+)/) || [])[1];
+    try{ salvar(); }catch(e){}
+    if(nova && nova === VERSAO){ aviso('O app já está na versão mais nova (' + VERSAO + ').'); if(btn){ btn.disabled = false; btn.textContent = t0; } return; }
+    for(const k of await caches.keys()) await caches.delete(k);
+    for(const g of await navigator.serviceWorker.getRegistrations()) await g.unregister();
+    location.replace(location.pathname + '?v=' + Date.now());
+  }catch(e){
+    aviso('Sem internet agora. Tente de novo quando pegar sinal: suas marcações estão guardadas.');
+    if(btn){ btn.disabled = false; btn.textContent = t0; }
+  }
+}
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  const abriuEm = Date.now(); let recarregou = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(recarregou || Date.now() - abriuEm > 15000) return;
+    recarregou = true; try{ salvar(); }catch(e){} location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(r => { regSW = r; r.update().catch(() => {}); }).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && regSW) regSW.update().catch(() => {}); });
+}
+$('#atualizar').addEventListener('click', e => atualizarApp(e.currentTarget));
 desenhaDespesas(); desenhaTudo();
 (async () => {
   try{ downloads = await window.claude?.use?.('downloads'); }catch(e){}

@@ -855,6 +855,11 @@ function telaAjustes(){
       <button class="btn" data-ac="backup">Guardar uma cópia de tudo</button>
       <button class="btn sec" data-ac="restaurar">Abrir uma cópia guardada</button>
       <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
+    <div class="box">
+      <h3>Atualizar o app</h3>
+      <p>Versão 7. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <button class="btn sec" data-ac="atualizar">Atualizar o app agora</button>
+    </div>
     <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
   idbTodas('copias').then(cs => {
     cs.sort((a,b) => b.em - a.em);
@@ -994,6 +999,7 @@ $('#tela').addEventListener('click', e => {
   else if(ac === 'addtipo'){ const t = normTipo($('#tipoNovo').value); if(t && !A.tipos.includes(t)){ A.tipos.push(t); salvar(); } desenha(); }
   else if(ac === 'backup'){ fazCopia('cópia guardada'); const h = new Date(); oferecerArquivos([new File([JSON.stringify({rotaAdmin: 1, dados: A})], `COPIA ADMIN ROTA ${String(h.getDate()).padStart(2,'0')}-${String(h.getMonth()+1).padStart(2,'0')} ${String(h.getHours()).padStart(2,'0')}h${String(h.getMinutes()).padStart(2,'0')}.json`, {type:'application/json'})], 'Cópia de tudo', 'Guarde no WhatsApp (mande para você mesmo) ou em Arquivos.'); }
   else if(ac === 'restaurar') $('#arqBkp').click();
+  else if(ac === 'atualizar') atualizarApp(b);
 });
 $('#gavIn').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b || !aberto) return;
@@ -1082,7 +1088,37 @@ if(!A.tipos) A.tipos = base().tipos;
 desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
 (async () => { try{ const txt = await idbPega('kv', 'tudo'); if(!txt) return; const d = JSON.parse(txt); if(d && Array.isArray(d.clientes) && (!carregarLocal() || (d.salvo||0) > (A.salvo||0))){ A = d; desenha(); mostraSalvo(); aviso('Dados recuperados da cópia de segurança.'); } }catch(e){} })();
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
-if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- atualizar o app ---------- */
+const VERSAO = '7';
+let regSW = null;
+async function atualizarApp(btn){
+  const t0 = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'Procurando versão nova…'; }
+  try{
+    const r = await fetch('sw.js?x=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error('rede');
+    const nova = ((await r.text()).match(/rota-ovos-v(\d+)/) || [])[1];
+    try{ salvar(); }catch(e){}
+    if(nova && nova === VERSAO){ aviso('O app já está na versão mais nova (' + VERSAO + ').'); if(btn){ btn.disabled = false; btn.textContent = t0; } return; }
+    for(const k of await caches.keys()) await caches.delete(k);
+    for(const g of await navigator.serviceWorker.getRegistrations()) await g.unregister();
+    location.replace(location.pathname + '?v=' + Date.now());
+  }catch(e){
+    aviso('Sem internet agora. Tente de novo quando pegar sinal: suas marcações estão guardadas.');
+    if(btn){ btn.disabled = false; btn.textContent = t0; }
+  }
+}
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  const abriuEm = Date.now(); let recarregou = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(recarregou || Date.now() - abriuEm > 15000) return;
+    recarregou = true; try{ salvar(); }catch(e){} location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(r => { regSW = r; r.update().catch(() => {}); }).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && regSW) regSW.update().catch(() => {}); });
+}
+
 }
 </script>
 </body>
