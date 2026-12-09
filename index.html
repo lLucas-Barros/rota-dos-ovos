@@ -42,6 +42,7 @@ document.addEventListener('DOMContentLoaded', () => aplicaTema(document.document
 --tVerde:light-dark(#1E7A2C,#5FD36A);--tVerm:light-dark(#C0281B,#FF6B5B);--tAmar:light-dark(#8A6400,#FFC83D);--tAzul:light-dark(#1D5F9E,#7DBBF2);--tRoxo:light-dark(#6A3FC0,#C3A6F5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 button,a,input,label,summary{touch-action:manipulation}
 select,textarea{font-size:16px}
@@ -260,11 +261,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
       <h3>Enviar para o patrão</h3>
       <p id="resumoEnv"></p>
       <button class="btn" id="enviar">Enviar relatório + planilha</button>
-      <p class="nota" id="baixarNota">Manda 2 arquivos juntos: o relatório em PDF, organizado por local, e a planilha em Excel. No celular abre a tela de compartilhar: escolha o WhatsApp do patrão.</p>
-      <button class="btn sec" id="soPdf" hidden>Só o relatório (PDF)</button>
-      <button class="btn sec" id="baixar" hidden>Só a planilha (Excel)</button>
-      <button class="btn sec" id="copiar">Copiar resumo em texto</button>
-      <button class="add" id="resJson" style="margin-top:14px">Arquivo para o app do administrador (só se o patrão pedir)</button>
+      <p class="nota" id="baixarNota">Manda o relatório em PDF e a planilha em Excel, juntos. Escolha o WhatsApp do patrão.</p>
     </div>
     <div class="box" id="estaRota">
       <h3>Esta rota</h3>
@@ -317,7 +314,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 26. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 27. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -1429,16 +1426,12 @@ $('#despLista').addEventListener('click', e => {
   const tira = () => { E.despesas.splice(i, 1); salvar(); desenhaDespesas(); aviso('Despesa apagada.'); };
   if(num(d.valor) || limpa(d.nome)) perguntar(`Apagar a despesa ${limpa(d.nome) || 'sem nome'}${num(d.valor) ? ' de ' + brl(num(d.valor)) : ''}?`, 'Apagar', tira); else tira();
 });
-$('#baixar').addEventListener('click', baixar);
-$('#soPdf').addEventListener('click', soPdf);
-$('#resJson').addEventListener('click', enviarResultado);
 $('#concluir').addEventListener('click', () => perguntar(`Concluir "${E.titulo}" e guardar em "Feitas"? A tela de clientes fica esperando a nova rota.`, 'Concluir e guardar', concluirRota));
 $('#mudaData').addEventListener('click', corrigirData);
 $('#titulo').addEventListener('click', corrigirData);
 $('#excluirRota').addEventListener('click', () => perguntar(`Excluir "${E.titulo}" do app sem guardar em "Feitas"? A tela de clientes fica esperando a nova rota. (Fica uma cópia de segurança.)`, 'Excluir', async () => { await fazCopia('antes de excluir'); usar(vazio(), 'Rota excluída. Esperando a nova rota.'); }));
 $('#feitasLista').addEventListener('click', e => { const b = e.target.closest('[data-feita]'); if(b) abrirFeita(+b.dataset.feita); });
 $('#enviar').addEventListener('click', enviar);
-$('#copiar').addEventListener('click', async () => { try{ await navigator.clipboard.writeText(resumoTexto()); aviso('Resumo copiado. É só colar no WhatsApp.'); }catch(e){ aviso('Não deu para copiar aqui.'); } });
 $('#abrir').addEventListener('click', () => {
   const vai = () => $('#arq').click();
   if(clientes().some(c => c.st)) perguntar('Abrir outra planilha troca a rota de hoje. Baixou a planilha preenchida antes?', 'Abrir mesmo assim', vai); else vai();
@@ -1488,7 +1481,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '26';
+const VERSAO = '27';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
