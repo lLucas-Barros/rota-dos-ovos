@@ -10,8 +10,13 @@
 <meta name="apple-mobile-web-app-title" content="Rota Admin">
 <link rel="apple-touch-icon" href="admin-180.png">
 <link rel="icon" href="admin-192.png">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Rota dos Ovos — Administração</title>
+<script>
+/* sem zoom: o iPhone ignora o "user-scalable=no", então os gestos de pinça e o duplo toque são barrados aqui */
+['gesturestart','gesturechange','gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e => { if(e.touches.length > 1) e.preventDefault(); }, {passive:false});
+</script>
 <script>
 /* tema: Noturno (padrão) ou Diurno (creme e verde-oliva), guardado no celular */
 function aplicaTema(t){ const r = document.documentElement; if(t === 'dia') r.dataset.tema = 'dia'; else delete r.dataset.tema;
@@ -37,6 +42,9 @@ document.addEventListener('DOMContentLoaded', () => aplicaTema(document.document
 --tVerde:light-dark(#1E7A2C,#5FD36A);--tVerm:light-dark(#C0281B,#FF6B5B);--tAmar:light-dark(#8A6400,#FFC83D);--tAzul:light-dark(#1D5F9E,#7DBBF2);--tRoxo:light-dark(#6A3FC0,#C3A6F5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
+button,a,input,label,summary{touch-action:manipulation}
+select,textarea{font-size:16px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -1009,7 +1017,7 @@ function telaAjustes(){
       <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 19. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 20. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" data-ac="atualizar">Atualizar o app agora</button>
     </div>
     <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
@@ -1249,7 +1257,7 @@ desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '19';
+const VERSAO = '20';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
