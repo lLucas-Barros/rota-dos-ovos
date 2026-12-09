@@ -95,6 +95,10 @@ nav.abas svg{width:44px;height:28px;padding:3px 10px;border-radius:99px}
 .dl:last-child{border:0}
 .dl input{height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;text-align:right;background:var(--bg);font-size:16px;width:100%}
 .dl input.nome{text-align:left}
+#despLista .dl{grid-template-columns:minmax(0,1fr) 110px 44px}
+.xdesp{border:0;background:var(--N);color:#fff;border-radius:10px;height:46px;font-size:22px;font-weight:800}
+.liquido{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:14px;border-radius:14px;background:var(--gema);color:var(--gemaInk);font-weight:800}
+.liquido b{font-size:26px;white-space:nowrap}
 .soma{display:flex;justify-content:space-between;font-weight:800;padding:10px 0 2px;font-size:17px}
 .aviso{border-radius:12px;padding:12px 14px;font-weight:600;margin-top:10px;font-size:15px}
 .aviso.ok{background:color-mix(in srgb,var(--S) 30%,transparent)}
@@ -182,12 +186,11 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
       <div class="soma"><span>Total de despesas</span><span id="despTot">R$ 0</span></div>
     </div>
     <div class="box">
-      <h3>Dinheiro na bolsa</h3>
-      <p>Conte o dinheiro que voltou com você e escreva aqui.</p>
-      <div class="dl"><span>Bolsa</span><input id="bolsa" inputmode="decimal" placeholder="0"></div>
-      <div class="soma"><span>Despesas + bolsa</span><span id="despBolsa">R$ 0</span></div>
-      <div class="soma"><span>Recebido dos clientes</span><span id="despRec">R$ 0</span></div>
-      <div id="confere"></div>
+      <h3>Acerto com o patrão</h3>
+      <div class="soma"><span>Recebido dos clientes</span><span id="despRec" class="verde">R$ 0</span></div>
+      <div class="soma"><span>− Despesas</span><span id="despMenos" class="verm">R$ 0</span></div>
+      <div class="liquido"><span>Líquido para entregar</span><b id="despLiq">R$ 0</b></div>
+      <p>É o dinheiro que tem que estar na bolsa. A conta é feita sozinha.</p>
     </div>
   </section>
 
@@ -244,7 +247,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 10. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 11. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -427,7 +430,7 @@ function totais(){
   let cob=0, rec=0, feitos=0, n=0;
   for(const c of clientes()){ if(c.fora) continue; n++; cob += num(c.cob)||0; rec += num(c.pg)||0; if(c.st) feitos++; }
   const desp = E.despesas.reduce((s,d) => s + (num(d.valor)||0), 0);
-  return {cob, rec, falta: cob-rec, feitos, n, desp, bolsa: num(E.bolsa)||0};
+  return {cob, rec, falta: cob-rec, feitos, n, desp, bolsa: Math.round((rec - desp)*100)/100}; // bolsa = líquido para entregar
 }
 
 function falta(c){ // quanto o cliente ainda deve desta cobrança
@@ -723,17 +726,12 @@ function proximo(){
 
 /* ---------- despesas ---------- */
 function desenhaDespesas(){
-  $('#despLista').innerHTML = E.despesas.map((d,i) => `<div class="dl"><input class="nome" data-dn="${i}" value="${esc(d.nome)}" aria-label="Despesa"><input data-dv="${i}" inputmode="decimal" value="${esc(d.valor)}" placeholder="0" aria-label="Valor de ${esc(d.nome)}"></div>`).join('');
-  $('#bolsa').value = E.bolsa || '';
+  $('#despLista').innerHTML = E.despesas.map((d,i) => `<div class="dl"><input class="nome" data-dn="${i}" value="${esc(d.nome)}" aria-label="Despesa"><input data-dv="${i}" inputmode="decimal" value="${esc(d.valor)}" placeholder="0" aria-label="Valor de ${esc(d.nome)}"><button class="xdesp" data-dx="${i}" aria-label="Apagar a despesa ${esc(d.nome)}">×</button></div>`).join('');
   contasDespesas();
 }
 function contasDespesas(){
-  const t = totais(); const soma = t.desp + t.bolsa;
-  $('#despTot').textContent = brl(t.desp); $('#despBolsa').textContent = brl(soma); $('#despRec').textContent = brl(t.rec);
-  const dif = Math.round((soma - t.rec)*100)/100;
-  $('#confere').innerHTML = !t.bolsa ? '' : dif===0
-    ? '<div class="aviso ok">Bateu certinho com o que você recebeu.</div>'
-    : `<div class="aviso ruim">${dif>0 ? 'Sobrou' : 'Faltou'} ${esc(brl(Math.abs(dif)))} em relação ao recebido. Confira os valores.</div>`;
+  const t = totais();
+  $('#despTot').textContent = brl(t.desp); $('#despRec').textContent = brl(t.rec); $('#despMenos').textContent = brl(t.desp); $('#despLiq').textContent = brl(t.bolsa);
 }
 
 /* ---------- planilha final ---------- */
@@ -878,7 +876,7 @@ function gerarPdf(){
   doc.setTextColor(33,24,15); doc.setFont('helvetica','normal'); doc.setFontSize(10);
   doc.text(`Clientes: ${conta('S')} pagaram · ${conta('P')} por conta · ${conta('N')} não pagaram · ${conta('F')} só ovo · ${conta('A')} à vista` + (semMarca ? ` · ${semMarca} sem marcação` : '') + (fora ? ` · ${fora} não visitados` : ''), M, 57, {maxWidth: W-2*M});
   const dif = Math.round((t.desp + t.bolsa - t.rec)*100)/100;
-  doc.text(`Despesas: ${brl(t.desp)}   ·   Bolsa: ${brl(t.bolsa)}   ·   Despesas + bolsa: ${brl(t.desp+t.bolsa)}` + (t.bolsa ? (dif===0 ? '   ·   Bateu com o recebido' : `   ·   ${dif>0?'Sobrou':'Faltou'} ${brl(Math.abs(dif))}`) : ''), M, 63, {maxWidth: W-2*M});
+  doc.text(`Recebido: ${brl(t.rec)}   -   Despesas: ${brl(t.desp)}   =   Líquido para entregar: ${brl(t.bolsa)}`, M, 63, {maxWidth: W-2*M});
   // legenda das cores
   const leg = [['S','pagou tudo'],['P','pagou parte'],['N','não pagou'],['F','só deixou ovo'],['A','à vista']];
   let lx = M; doc.setFontSize(9);
@@ -935,8 +933,8 @@ function gerarPdf(){
   // 4) despesas
   const desp = E.despesas.filter(d => num(d.valor));
   secao('DESPESAS DO DIA', [255,197,49], ['Item', 'Valor'],
-    desp.map(d => [d.nome, brl(num(d.valor))]).concat([['BOLSA (dinheiro que voltou)', brl(t.bolsa)]]),
-    ['Despesas + bolsa', brl(t.desp + t.bolsa)], {columnStyles:{1:{halign:'right'}}, tableWidth: 110});
+    [['Recebido dos clientes', brl(t.rec)]].concat(desp.map(d => ['- ' + d.nome, brl(num(d.valor))])),
+    ['Líquido para entregar', brl(t.bolsa)], {columnStyles:{1:{halign:'right'}}, tableWidth: 110});
   const n = doc.getNumberOfPages();
   for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110,98,83); doc.text(`${E.titulo} · página ${i} de ${n}`, W/2, 291, {align:'center'}); }
   return doc.output('blob');
@@ -954,7 +952,7 @@ function resumoTexto(){
     return c.recusou ? `F ${c.nome}: não quis o pedido` : `F ${c.nome}: ficou ${ovosTxt(c) || 'ovo'}`;
   };
   const blocos = grupos().filter(g => g.clientes.length).map(g => `*${g.nome}*\n` + g.clientes.map(linha).join('\n')).join('\n\n');
-  return `*Rota ${E.titulo}*\nA cobrar: ${brl(t.cob)}\nRecebido: ${brl(t.rec)}\nFalta receber: ${brl(Math.max(0,t.falta))}\nDespesas: ${brl(t.desp)} · Bolsa: ${brl(t.bolsa)}\n(S pagou tudo · P pagou parte · N não pagou · F só deixou ovo · A pagou à vista)\n\n` + blocos;
+  return `*Rota ${E.titulo}*\nA cobrar: ${brl(t.cob)}\nRecebido: ${brl(t.rec)}\nFalta receber: ${brl(Math.max(0,t.falta))}\nDespesas: ${brl(t.desp)}\n*Líquido para entregar: ${brl(t.bolsa)}*\n(S pagou tudo · P pagou parte · N não pagou · F só deixou ovo · A pagou à vista)\n\n` + blocos;
 }
 
 /* ---------- avisos e confirmação ---------- */
@@ -1059,7 +1057,12 @@ $('#despLista').addEventListener('input', e => {
   salvar(); contasDespesas();
 });
 $('#addDesp').addEventListener('click', () => { E.despesas.push({nome:'', valor:''}); salvar(); desenhaDespesas(); const ins = document.querySelectorAll('#despLista .nome'); ins[ins.length-1].focus(); });
-$('#bolsa').addEventListener('input', e => { E.bolsa = e.target.value; salvar(); contasDespesas(); });
+$('#despLista').addEventListener('click', e => {
+  const x = e.target.closest('[data-dx]'); if(!x) return;
+  const i = +x.dataset.dx, d = E.despesas[i];
+  const tira = () => { E.despesas.splice(i, 1); salvar(); desenhaDespesas(); aviso('Despesa apagada.'); };
+  if(num(d.valor) || limpa(d.nome)) perguntar(`Apagar a despesa ${limpa(d.nome) || 'sem nome'}${num(d.valor) ? ' de ' + brl(num(d.valor)) : ''}?`, 'Apagar', tira); else tira();
+});
 $('#baixar').addEventListener('click', baixar);
 $('#soPdf').addEventListener('click', soPdf);
 $('#enviar').addEventListener('click', enviar);
@@ -1112,7 +1115,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '10';
+const VERSAO = '11';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
