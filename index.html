@@ -252,14 +252,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
       <p>Anote o que saiu do dinheiro da rota.</p>
       <div id="despLista"></div>
       <button class="add" id="addDesp" style="margin-top:8px">+ Outra despesa</button>
-      <div class="soma"><span>Total de despesas</span><span id="despTot">R$ 0</span></div>
-    </div>
-    <div class="box">
-      <h3>Acerto com o patrão</h3>
-      <div class="soma"><span>Recebido dos clientes</span><span id="despRec" class="verde">R$ 0</span></div>
-      <div class="soma"><span>− Despesas</span><span id="despMenos" class="verm">R$ 0</span></div>
-      <div class="liquido"><span>Líquido para entregar</span><b id="despLiq">R$ 0</b></div>
-      <p>É o dinheiro que tem que estar na bolsa. A conta é feita sozinha.</p>
+      <div class="soma"><span>Total de despesas</span><span id="despTot" class="verm" style="font-size:20px">R$ 0</span></div>
     </div>
   </section>
 
@@ -331,7 +324,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 30. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 31. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -941,7 +934,8 @@ function desenhaDespesas(){
 }
 function contasDespesas(){
   const t = totais();
-  $('#despTot').textContent = brl(t.desp); $('#despRec').textContent = brl(t.rec); $('#despMenos').textContent = brl(t.desp); $('#despLiq').textContent = brl(t.bolsa);
+  const poe = (id, v) => { const el = $(id); if(el) el.textContent = v; };
+  poe('#despTot', brl(t.desp)); poe('#despRec', brl(t.rec)); poe('#despMenos', brl(t.desp)); poe('#despLiq', brl(t.bolsa));
 }
 
 /* ---------- planilha final ---------- */
@@ -1546,7 +1540,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '30';
+const VERSAO = '31';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
