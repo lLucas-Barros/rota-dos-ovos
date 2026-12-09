@@ -206,7 +206,12 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:50;font-weight:600;display:none;max-width:90vw;text-align:center}
 .toast.on{display:block}
 .toast .desf{display:block;margin:8px auto 0;border:0;border-radius:10px;background:var(--gema);color:var(--gemaInk);font:inherit;font-weight:800;padding:9px 18px}
-.acoesDir .rU{background:#6B6253;color:#fff}
+.acoesDir .rU{background:#6B6253;color:#fff}.acoesDir .rR{background:#1F7A4D;color:#fff}
+.resto{display:inline-block;margin-top:5px;padding:3px 9px;border-radius:8px;font-size:13px;font-weight:800;background:#3B86D1;color:#fff;white-space:normal}
+.restoBox{margin-top:14px;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--line)}
+.restoBox.on{border:2px solid #3B86D1;background:color-mix(in srgb,#3B86D1 14%,var(--card))}
+.avisoResto{padding:10px 12px;border-radius:12px;background:#3B86D1;color:#fff;font-weight:700;margin-bottom:10px}
+.avisoResto div{font-weight:600;font-size:14px;margin-top:4px}
 .vazio{text-align:center;color:var(--mut);padding:30px 10px}
 .file{display:none}
 .salvo{font-size:13px;margin-top:4px;color:#9BE08C;font-weight:600}
@@ -469,10 +474,13 @@ function entende(c){
   if(c.recusou) ob.push('NÃO QUIS');
   return {st, obs2: ob.join('/'), txt, deve};
 }
+/* entrega em duas vezes: o que ainda falta deixar na volta */
+const pendente = c => !c.fora && !!limpa(c.faltaDeixar || '');
+const pendentes = () => clientes().filter(pendente);
 /* ações rápidas do arrasto para a direita */
 function rapidas(c){
   const cob = num(c.cob) || 0, ficou = !c.recusou && itensDe(c).some(i => limpa(i.qtd));
-  const des = c.st ? [['desf', '↩︎<br>Desfazer', 'rU']] : [];
+  const des = (pendente(c) ? [['resto', '📦 Deixei<br>o resto', 'rR']] : []).concat(c.st ? [['desf', '↩︎<br>Desfazer', 'rU']] : []);
   if(cob > 0) return des.concat(ficou ? [['nao', 'Ficou ·<br>não pagou', 'rN'], ['dep', 'Ficou ·<br>deposita', 'rD']] : [['nao', 'Não<br>pagou', 'rN'], ['dep', 'Vai<br>depositar', 'rD']]);
   return des.concat(ficou ? [['fic', 'Ficou', 'rF']] : []);
 }
@@ -486,6 +494,7 @@ function desfazRapida(c){ // volta o cliente para como estava antes da ação r�
 }
 function aplicaRapida(c, k){
   if(k === 'desf') return desfazRapida(c);
+  if(k === 'resto'){ const era = c.faltaDeixar; c.faltaDeixar = ''; salvar(); desenhaTudo(); aviso('✓ ' + c.nome + ': resto entregue (' + era + ').', 'Desfazer', () => { c.faltaDeixar = era; salvar(); desenhaTudo(); }); return; }
   if(!c.antesRap){ const a = {}; CAMPOS_RAP.forEach(x => a[x] = c[x]); c.antesRap = a; }
   c.pg = '0'; c.v2 = true; c.manual = false; c.deposita = k === 'dep';
   aplica(c); salvar(); desenhaTudo();
@@ -1066,7 +1075,7 @@ function telaAjustes(){
       <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 34. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 35. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" data-ac="atualizar">Atualizar o app agora</button>
     </div>
     <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
@@ -1306,7 +1315,7 @@ desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '34';
+const VERSAO = '35';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
