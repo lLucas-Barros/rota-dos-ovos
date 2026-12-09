@@ -116,6 +116,10 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
 .toast.on{display:block}
 .vazio{text-align:center;color:var(--mut);padding:30px 10px}
 .file{display:none}
+.salvo{font-size:13px;margin-top:4px;color:#9BE08C;font-weight:600}
+.salvo.ruim{color:#fff;background:#B51A00;border-radius:10px;padding:8px 10px;font-size:14px}
+.copia{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.copia:last-child{border:0}.copia b{display:block;font-size:15px}
 #fundo2{z-index:40}#conf{z-index:41}
 .item{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin-bottom:8px;background:var(--bg)}
 .item .campo{background:var(--card)}
@@ -139,6 +143,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
   </div>
   <div class="prog"><i id="barra" style="width:0"></i></div>
   <div class="progt" id="progt"></div>
+  <div class="salvo" id="salvo" role="status"></div>
 </div></header>
 
 <main class="wrap">
@@ -182,9 +187,17 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
       <h3>Nova rota</h3>
       <p>Abra aqui a planilha que o patrão mandou (Numbers, Excel ou CSV). Os clientes aparecem na hora, separados por bairro.</p>
       <button class="btn" id="abrir">Abrir planilha do patrão</button>
-      <input class="file" type="file" id="arq" accept=".numbers,.nmbtemplate,.xlsx,.xls,.csv,application/vnd.apple.numbers,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*">
+      <input class="file" type="file" id="arq" accept=".numbers,.nmbtemplate,.json,application/json,.xlsx,.xls,.csv,application/vnd.apple.numbers,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*">
       <p class="nota">Uma planilha já preenchida também abre: o que estava marcado continua marcado.</p>
       <button class="btn sec" id="exemplo" hidden>Usar a rota de exemplo (25/11)</button>
+    </div>
+    <div class="box">
+      <h3>Segurança da rota</h3>
+      <p>Tudo o que você marca é gravado no celular na mesma hora, com ou sem internet. O app também guarda sozinho cópias da rota ao longo do dia.</p>
+      <button class="btn" id="guardarCopia">Guardar uma cópia agora</button>
+      <p class="nota">Salve em Arquivos ou mande para você mesmo no WhatsApp. A cópia abre de volta aqui em "Abrir planilha do patrão", com tudo marcado.</p>
+      <span class="lbl">Cópias automáticas neste celular</span>
+      <div id="copias"><p class="nota">Nenhuma cópia ainda.</p></div>
     </div>
     <div class="box">
       <h3>Tipos de ovo</h3>
@@ -296,16 +309,92 @@ function lerArquivo(buf){
 
 /* ---------- guardar ---------- */
 let db = null, uid = null, tSalvar = null;
+/* banco do celular (IndexedDB): segunda cópia da rota + cópias automáticas */
+let _idb = null;
+function idb(){
+  if(!_idb) _idb = new Promise((res, rej) => {
+    const r = indexedDB.open('rotaOvos', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('kv'); d.createObjectStore('copias', {keyPath:'em'}); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return _idb;
+}
+async function idbFaz(store, modo, fn){
+  const d = await idb();
+  return new Promise((res, rej) => { const t = d.transaction(store, modo); const r = fn(t.objectStore(store)); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+}
+const idbPoe = (store, val, key) => idbFaz(store, 'readwrite', o => key === undefined ? o.put(val) : o.put(val, key));
+const idbPega = (store, key) => idbFaz(store, 'readonly', o => o.get(key));
+const idbTodas = store => idbFaz(store, 'readonly', o => o.getAll());
+const idbTira = (store, key) => idbFaz(store, 'readwrite', o => o.delete(key));
+
+let falhaLocal = false, falhaIdb = false, tIdb = null;
+const hora = t => new Date(t).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+function mostraSalvo(){
+  const el = $('#salvo'); if(!el) return;
+  if(falhaLocal && falhaIdb){ el.className = 'salvo ruim'; el.textContent = 'ATENÇÃO: o celular não está conseguindo gravar. Libere espaço no iPhone e não feche o app.'; return; }
+  el.className = 'salvo' + (falhaLocal || falhaIdb ? ' ruim' : '');
+  el.textContent = (falhaLocal || falhaIdb ? 'Gravado só em 1 lugar (memória do celular quase cheia) · ' : '✓ Gravado no celular às ') + hora(E.salvo);
+}
 function salvar(){
   E.salvo = Date.now();
-  try{ localStorage.setItem(CHAVE, JSON.stringify(E)); }catch(e){}
+  const txt = JSON.stringify(E);
+  try{ localStorage.setItem(CHAVE, txt); falhaLocal = localStorage.getItem(CHAVE) !== txt; }catch(e){ falhaLocal = true; }
+  mostraSalvo();
+  clearTimeout(tIdb);
+  tIdb = setTimeout(async () => {
+    try{ await idbPoe('kv', txt, 'atual'); falhaIdb = false; }catch(e){ falhaIdb = true; }
+    mostraSalvo(); talvezCopia();
+  }, 400);
   clearTimeout(tSalvar);
   tSalvar = setTimeout(async () => {
     if(!db || !uid) return;
-    try{ await db.collection('data/users/'+uid).doc('rota-atual').set({json: JSON.stringify(E), em: E.salvo}); }catch(e){}
+    try{ await db.collection('data/users/'+uid).doc('rota-atual').set({json: txt, em: E.salvo}); }catch(e){}
   }, 1500);
 }
-function carregarLocal(){ try{ const s = localStorage.getItem(CHAVE); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
+/* cópias automáticas */
+let ultimaCopia = 0, feitosCopia = -1;
+async function fazCopia(motivo){
+  if(!E || !clientes().length) return;
+  const t = totais();
+  try{
+    await idbPoe('copias', {em: Date.now(), motivo, titulo: E.titulo, feitos: t.feitos, n: t.n, rec: t.rec, json: JSON.stringify(E)});
+    ultimaCopia = Date.now(); feitosCopia = t.feitos;
+    const todas = (await idbTodas('copias')).sort((a,b) => b.em - a.em);
+    for(const c of todas.slice(40)) await idbTira('copias', c.em);
+  }catch(e){}
+  desenhaCopias();
+}
+function talvezCopia(){
+  const t = totais(); if(!t.n || t.feitos === feitosCopia) return;
+  if(Date.now() - ultimaCopia > 5*60000 || Math.abs(t.feitos - feitosCopia) >= 5) fazCopia('automática');
+}
+async function desenhaCopias(){
+  let todas = [];
+  try{ todas = (await idbTodas('copias')).sort((a,b) => b.em - a.em); }catch(e){}
+  if(todas.length && !ultimaCopia){ ultimaCopia = todas[0].em; feitosCopia = todas[0].feitos; }
+  const dia = t => { const d = new Date(t), h = new Date(); return d.toDateString() === h.toDateString() ? 'Hoje' : d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}); };
+  $('#copias').innerHTML = todas.length ? todas.slice(0, 15).map(c => `<div class="copia"><span><b>${esc(dia(c.em))} às ${esc(new Date(c.em).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}))}</b>${esc(c.titulo)} · ${esc(c.feitos)} de ${esc(c.n)} marcados · <span style="white-space:nowrap">${esc(brl(c.rec))}</span>${c.motivo !== 'automática' ? ' · ' + esc(c.motivo) : ''}</span><button class="mini" data-volta="${esc(c.em)}">Voltar</button></div>`).join('') : '<p class="nota">Nenhuma cópia ainda.</p>';
+}
+async function voltarCopia(em){
+  try{
+    const c = await idbPega('copias', em); if(!c) return aviso('Cópia não encontrada.');
+    perguntar(`Voltar a rota para como estava ${new Date(c.em).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'})}? A rota de agora fica guardada como cópia.`, 'Voltar', async () => {
+      await fazCopia('antes de voltar uma cópia');
+      usar(JSON.parse(c.json), 'Rota voltou para a cópia escolhida.');
+    });
+  }catch(e){ aviso('Não deu para abrir a cópia.'); }
+}
+async function guardarCopia(){
+  const nome = 'COPIA ROTA ' + nomeBase() + ' ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}).replace(':','h') + '.json';
+  const f = new File([JSON.stringify({rotaOvos: 1, rota: E})], nome, {type:'application/json'});
+  fazCopia('cópia guardada');
+  try{
+    if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title: nome}); return; }
+    await salvarArquivo(f, nome); aviso('Cópia guardada: ' + nome);
+  }catch(e){ if(e && e.name !== 'AbortError') aviso('Não deu para guardar a cópia aqui.'); }
+}
+function carregarLocal(){ try{ const s = localStorage.getItem(CHAVE); const d = s ? JSON.parse(s) : null; return d && Array.isArray(d.linhas) ? d : null; }catch(e){ return null; } }
 
 /* ---------- contas ---------- */
 const clientes = () => E.linhas.filter(l => l.tipo==='cliente');
@@ -810,12 +899,18 @@ $('#arq').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f) return;
   try{
     if(!window.XLSX) throw new Error('O leitor de planilhas não carregou.');
-    const novo = lerArquivo(new Uint8Array(await f.arrayBuffer()));
+    let novo;
+    if(/\.json$/i.test(f.name) || f.type === 'application/json'){
+      const d = JSON.parse(await f.text()); novo = d && d.rota;
+      if(!novo || !Array.isArray(novo.linhas)) throw new Error('esta não é uma cópia da rota.');
+    } else novo = lerArquivo(new Uint8Array(await f.arrayBuffer()));
+    if(clientes().some(c => c.st)) await fazCopia('antes de abrir outra planilha');
     usar(novo, `${novo.linhas.filter(l => l.tipo==='cliente').length} clientes carregados.`);
   }catch(err){ aviso('Não consegui abrir: ' + (err.message || 'arquivo diferente')); }
 });
-$('#exemplo').addEventListener('click', () => perguntar('Trocar a rota atual pela rota de exemplo do dia 25/11?', 'Usar exemplo', () => usar(montarDeLinhas(EXEMPLO.titulo, EXEMPLO.linhas, EXEMPLO.desp), 'Rota de exemplo carregada.')));
-$('#limpar').addEventListener('click', () => perguntar('Apagar todas as marcações desta rota?', 'Apagar', () => {
+$('#exemplo').addEventListener('click', () => perguntar('Trocar a rota atual pela rota de exemplo do dia 25/11?', 'Usar exemplo', async () => { if(clientes().some(c => c.st)) await fazCopia('antes do exemplo'); usar(montarDeLinhas(EXEMPLO.titulo, EXEMPLO.linhas, EXEMPLO.desp), 'Rota de exemplo carregada.'); }));
+$('#limpar').addEventListener('click', () => perguntar('Apagar todas as marcações desta rota? (Fica uma cópia guardada para voltar, se precisar.)', 'Apagar', async () => {
+  await fazCopia('antes de limpar');
   for(const c of clientes()){ c.st=''; c.pg=''; c.obs2=''; c.obs1=''; c.fora=false; if(c.orig) Object.assign(c, c.orig); delete c.itens; }
   E.despesas.forEach(d => d.valor=''); E.bolsa='';
   usar(E, 'Marcações apagadas.');
@@ -825,6 +920,19 @@ $('#limpar').addEventListener('click', () => perguntar('Apagar todas as marcaç�
 E = carregarLocal() || (EXEMPLO ? montarDeLinhas(EXEMPLO.titulo, EXEMPLO.linhas, EXEMPLO.desp) : vazio());
 if(EXEMPLO) $('#exemplo').hidden = false;
 aprendeTipos(); desenhaTipos();
+if(E.salvo && clientes().length) mostraSalvo();
+desenhaCopias();
+$('#guardarCopia').addEventListener('click', guardarCopia);
+$('#copias').addEventListener('click', e => { const b = e.target.closest('[data-volta]'); if(b) voltarCopia(+b.dataset.volta); });
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
+(async () => { // se a memória principal sumiu, volta a 2ª cópia
+  try{
+    const txt = await idbPega('kv', 'atual'); if(!txt) return;
+    const d = JSON.parse(txt);
+    if(d && Array.isArray(d.linhas) && (!carregarLocal() || (d.salvo || 0) > (E.salvo || 0))){ E = d; aprendeTipos(); desenhaTipos(); desenhaDespesas(); desenhaTudo(); mostraSalvo(); aviso('Rota recuperada da cópia de segurança.'); }
+  }catch(e){}
+})();
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && E && clientes().length){ try{ localStorage.setItem(CHAVE, JSON.stringify(E)); }catch(e){} } });
 $('#tiposLista').addEventListener('click', e => { const b = e.target.closest('[data-rmtipo]'); if(!b) return; TIPOS = TIPOS.filter(t => t !== b.dataset.rmtipo); salvaTipos(); desenhaTipos(); aviso('Tipo ' + b.dataset.rmtipo + ' tirado da lista.'); });
 const addTipo = () => { const t = normTipo($('#tipoNovo').value); if(!t) return; if(!TIPOS.includes(t)){ TIPOS.push(t); salvaTipos(); } $('#tipoNovo').value = ''; desenhaTipos(); aviso('Tipo ' + t + ' adicionado.'); };
 $('#tipoAdd').addEventListener('click', addTipo);
