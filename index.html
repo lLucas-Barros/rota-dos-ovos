@@ -55,10 +55,12 @@ h2.bairro{font-size:15px;color:var(--bairro);font-weight:800;margin:18px 2px 8px
 h2.bairro span{color:var(--mut);font-weight:600;font-size:13px}
 .cli{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;min-height:64px}
 .cli.fora{opacity:.45}
-.linhaCli{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:6px;margin-bottom:8px}
-.linhaCli .cli{margin:0}
-.xcli{border:1px solid #D93A2B;background:#D93A2B;color:#fff;border-radius:14px;font-size:28px;font-weight:800;line-height:1;padding:0;min-height:64px}
-.xcli.trava{border-color:var(--line);background:var(--card);color:var(--mut);font-weight:400;opacity:.35}
+.linhaCli{position:relative;margin-bottom:8px;border-radius:14px;overflow:hidden}
+.linhaCli .cli{margin:0;position:relative;z-index:1;transition:transform .2s ease;touch-action:pan-y}
+.linhaCli.arrastando .cli{transition:none}
+.linhaCli.aberta .cli{transform:translateX(-80px)}
+.xcli{position:absolute;right:0;top:0;bottom:0;width:80px;border:0;background:#D93A2B;color:#fff;font-size:30px;font-weight:800;line-height:1;padding:0 0 0 6px}
+.xcli.trava{background:#8A8178;color:#fff;font-weight:400}
 .badge{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:19px;border:2px dashed var(--line);color:var(--mut)}
 .badge.S{background:var(--S);border:0;color:#0B2410}.badge.N{background:var(--N);border:0;color:#fff}.badge.P{background:var(--P);border:0;color:#3A2C00}.badge.F{background:var(--F);border:0;color:#06233F}.badge.A{background:var(--A);border:0;color:#fff}
 .cli{border-left:6px solid var(--line)}.cli.stS{border-left-color:var(--S)}.cli.stN{border-left-color:var(--N)}.cli.stP{border-left-color:var(--P)}.cli.stF{border-left-color:var(--F)}.cli.stA{border-left-color:var(--A)}
@@ -247,7 +249,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 11. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 12. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -548,6 +550,40 @@ function proxCobranca(c){ // quanto o cliente fica devendo para a próxima rota
   const ficou = /FICOU/i.test(c.obs2 || '') || (!limpa(c.obs2) && !/VISTA/i.test(c.pag || ''));
   return r2((falta(c) || 0) + (limpa(c.qtd) && ficou ? valorOvos(c) : 0));
 }
+/* arrastar o cliente para a esquerda mostra o X de tirar da planilha */
+function ativaArrastar(box){
+  let ini = null, linha = null, dx = 0, mexeu = false, arrastou = 0;
+  const fechaOutras = exc => box.querySelectorAll('.linhaCli.aberta').forEach(l => { if(l !== exc) l.classList.remove('aberta'); });
+  box.addEventListener('touchstart', e => {
+    const l = e.target.closest('.linhaCli');
+    if(!l || e.target.closest('.xcli')){ ini = null; return; }
+    linha = l; dx = 0; mexeu = false;
+    ini = {x: e.touches[0].clientX, y: e.touches[0].clientY, aberta: l.classList.contains('aberta')};
+  }, {passive:true});
+  box.addEventListener('touchmove', e => {
+    if(!ini) return;
+    const t = e.touches[0], ddx = t.clientX - ini.x, ddy = t.clientY - ini.y;
+    if(!mexeu){
+      if(Math.abs(ddy) > 12 && Math.abs(ddy) > Math.abs(ddx)){ ini = null; return; }
+      if(Math.abs(ddx) < 10) return;
+      mexeu = true; linha.classList.add('arrastando'); fechaOutras(linha);
+    }
+    dx = Math.max(-100, Math.min(0, ddx + (ini.aberta ? -80 : 0)));
+    linha.querySelector('.cli').style.transform = `translateX(${dx}px)`;
+  }, {passive:true});
+  const solta = () => {
+    if(!ini || !mexeu){ ini = null; return; }
+    linha.classList.remove('arrastando'); linha.querySelector('.cli').style.transform = '';
+    linha.classList.toggle('aberta', dx < -40); ini = null; arrastou = Date.now();
+  };
+  box.addEventListener('touchend', solta); box.addEventListener('touchcancel', solta);
+  box.addEventListener('click', e => {
+    if(e.target.closest('.xcli')) return;
+    if(Date.now() - arrastou < 400){ e.stopPropagation(); e.preventDefault(); return; }
+    const aberta = box.querySelector('.linhaCli.aberta');
+    if(aberta && !e.target.closest('.xcli')){ aberta.classList.remove('aberta'); e.stopPropagation(); e.preventDefault(); }
+  }, true);
+}
 /* só sai da planilha por completo quem não tem pedido nem cobrança */
 function motivoFica(c){
   const ped = itensDe(c).some(i => limpa(i.qtd) || limpa(i.ovo));
@@ -691,7 +727,7 @@ function desenhaGaveta(){
       <button class="btn sec" data-acao="fora">${c.fora ? 'Voltar com este cliente para a planilha' : 'Não passei aqui hoje (tirar da planilha)'}</button>
       <button class="btn sec" data-acao="desmarcar">Desmarcar este cliente</button>
     </details>
-    <div class="fixo"><button class="btn bverm" data-acao="fechar">Fechar</button><button class="btn bverde" data-acao="proximo">Salvar e próximo ›</button></div>`;
+    <div class="fixo"><button class="btn bverm" data-acao="fechar">Fechar</button><button class="btn bverde" data-acao="salvar">Salvar</button></div>`;
 }
 function fraseHtml(c){
   if(c.fora) return '<div class="frase"><span>Marcado como "não passei aqui hoje".</span></div>';
@@ -984,6 +1020,7 @@ function trocaTela(t){
 document.querySelector('nav.abas').addEventListener('click', e => { const b = e.target.closest('button'); if(b) trocaTela(b.dataset.t); });
 $('#busca').addEventListener('input', desenhaLista);
 $('#filtros').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; filtro = b.dataset.f; desenhaFiltros(); desenhaLista(); });
+ativaArrastar($('#lista'));
 $('#lista').addEventListener('click', e => {
   if(e.target.closest('[data-abrir]')) return $('#arq').click();
   const x = e.target.closest('[data-x]');
@@ -1033,6 +1070,7 @@ $('#gavIn').addEventListener('click', e => {
   const k = a.dataset.acao;
   if(k==='fechar') fechar();
   else if(k==='proximo') proximo();
+  else if(k==='salvar'){ const nome = c.nome; salvar(); fechar(); aviso('✓ ' + nome + ' salvo'); }
   else if(k==='maisovo'){ itensDe(c).push({ovo:'', qtd:'', preco:''}); salvar(); desenhaGaveta(); }
   else if(k==='fora'){ c.fora = !c.fora; salvar(); desenhaGaveta(); }
   else if(k==='deposita'){ c.deposita = !c.deposita; aplica(c); salvar(); atualizaFrase(c); }
@@ -1115,7 +1153,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '11';
+const VERSAO = '12';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
