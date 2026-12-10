@@ -183,8 +183,19 @@ nav.abas svg{width:44px;height:28px;padding:3px 10px;border-radius:99px}
 @media (prefers-reduced-motion:reduce){.gaveta,.prog i{transition:none}}
 .gav-in{max-width:720px;margin:0 auto;padding:10px 16px}
 .alca{width:44px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
-.abasCli{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin:10px 0 4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;position:sticky;top:0;z-index:2}
-.abasCli button{border:0;background:none;border-radius:10px;padding:8px 2px;font:inherit;font-size:14px;font-weight:800;color:var(--mut);line-height:1.15}
+.resumoCli{margin-top:10px;border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:6px 14px}
+.resumoCli .rl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:16px}
+.resumoCli .rl span small{display:block;font-size:12px;color:var(--mut);font-weight:600}
+.resumoCli .rl b{font-size:19px;white-space:nowrap}
+.resumoCli .rl.tot{border-bottom:2px solid var(--line);font-weight:800}
+.resumoCli .rl:last-child{border-bottom:0}
+.fica{margin-top:12px;border-radius:16px;padding:14px;text-align:center;background:color-mix(in srgb,var(--N) 16%,var(--card));border:2px solid var(--N)}
+.fica.ok{background:color-mix(in srgb,var(--S) 16%,var(--card));border-color:var(--S)}
+.fica small{display:block;font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.fica b{display:block;font-size:34px;font-weight:800;margin-top:2px}
+.fica span{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.abasCli{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;margin:10px 0 4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;position:sticky;top:0;z-index:2}
+.abasCli button{border:0;background:none;border-radius:10px;padding:8px 1px;font:inherit;font-size:12.5px;font-weight:800;color:var(--mut);line-height:1.15}
 .abasCli button small{display:block;font-size:11px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .abasCli button.on{background:var(--gema);color:var(--gemaInk)}
 .passo{display:flex;align-items:center;gap:8px;margin-top:10px}
@@ -361,7 +372,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 37. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 38. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -905,6 +916,30 @@ function contasHtml(c){
       <div><span>Nota de hoje<br><span class="nota">${c.recusou ? 'não quis o pedido' : esc(ovosTxt(c) || 'sem pedido')}</span></span><b>${nota ? esc(brl(nota)) : '–'}</b></div>
       ${cob && nota ? `<div class="cTot"><span>Total (cobrança + nota)</span><b>${esc(brl(r2(cob + nota)))}</b></div>` : ''}`;
 }
+function cobHtml(c){ // aba Cobrança: só o que ele já devia
+  const cob = num(c.cob);
+  return cob ? `<div class="cCob"><span>Está devendo<br><span class="nota">${esc(c.pag || 'cobrança da planilha')}</span></span><b class="verm">${esc(brl(cob))}</b></div>`
+    : `<div class="cSem"><span>Cobrança<br><span class="nota">não devia nada</span></span><b class="azul">nenhuma</b></div>`;
+}
+function atalhosCob(c){
+  const cob = num(c.cob), nota = notaHoje(c), at = [['Nada', '0']];
+  if(cob){ at.push(['Pagou a cobrança ' + brl(cob), String(cob)]); if(cob >= 2) at.push(['Metade ' + brl(r2(cob / 2)), String(r2(cob / 2))]); }
+  else if(nota) at.push(['Pagou o pedido à vista ' + brl(nota), String(nota)]);
+  return at.map(([t, v]) => `<button data-pgv="${esc(v)}" class="${limpa(c.pg) !== '' && num(c.pg) === num(v) ? 'on' : ''}">${esc(t)}</button>`).join('');
+}
+function ficaDevendo(c){ return c.fora ? (num(c.cob) || 0) : Math.max(0, r2((num(c.cob) || 0) + notaHoje(c) - (num(c.pg) || 0))); }
+function resumoHtml(c){
+  const cob = num(c.cob) || 0, nota = notaHoje(c), pg = num(c.pg) || 0, tot = r2(cob + nota), fica = ficaDevendo(c);
+  const pedTxt = c.recusou ? 'não quis o pedido' : (ovosTxt(c) || 'sem pedido');
+  return `<div class="resumoCli">
+      <div class="rl"><span>Cobrança anterior<small>${cob ? esc(c.pag || 'o que já devia') : 'não devia nada'}</small></span><b class="${cob ? 'verm' : ''}">${esc(brl(cob))}</b></div>
+      <div class="rl"><span>+ Pedido de hoje<small>${esc(pedTxt)}</small></span><b>${esc(brl(nota))}</b></div>
+      <div class="rl tot"><span>= Total da conta</span><b>${esc(brl(tot))}</b></div>
+      <div class="rl"><span>− Pagou hoje<small>${c.deposita ? 'o resto vai no Pix' : (limpa(c.pg) === '' ? 'ainda não anotado' : '')}</small></span><b class="verde">${esc(brl(pg))}</b></div>
+    </div>
+    <div class="fica ${fica ? '' : 'ok'}"><small>${fica ? 'Fica para a próxima cobrança' : 'Situação'}</small><b class="${fica ? 'verm' : 'verde'}">${fica ? esc(brl(fica)) : '✓ Tudo pago'}</b>${pg > tot ? `<span>Pagou ${esc(brl(r2(pg - tot)))} a mais</span>` : ''}</div>
+    ${tot && pg !== tot ? `<div class="chips" style="margin-top:12px"><button data-pgv="${esc(String(tot))}">Pagou tudo ${esc(brl(tot))}</button><button data-pgv="0">Não pagou nada</button></div>` : ''}`;
+}
 function atalhosHtml(c){
   const cob = num(c.cob), nota = notaHoje(c);
   const atalhos = [['Nada', '0']];
@@ -913,8 +948,9 @@ function atalhosHtml(c){
   return atalhos.map(([t, v]) => `<button data-pgv="${esc(v)}" class="${limpa(c.pg) !== '' && num(c.pg) === num(v) ? 'on' : ''}">${esc(t)}</button>`).join('');
 }
 function atualizaContas(c){ // muda os valores de cima sem redesenhar os campos (o teclado continua aberto)
-  const k = $('#gContas'); if(k) k.innerHTML = contasHtml(c);
-  const a = $('#gAtalhos'); if(a) a.innerHTML = atalhosHtml(c);
+  const k = $('#gContas'); if(k) k.innerHTML = k.dataset.modo === 'cob' ? cobHtml(c) : contasHtml(c);
+  const a = $('#gAtalhos'); if(a) a.innerHTML = a.dataset.modo === 'cob' ? atalhosCob(c) : atalhosHtml(c);
+  const rs = $('#gResumo'); if(rs) rs.innerHTML = resumoHtml(c);
   const g = $('#gAbas'); if(g) g.innerHTML = abasCliHtml(c);
   const nh = $('#gNotaHoje'); if(nh) nh.textContent = notaHoje(c) ? brl(notaHoje(c)) : '–';
   atualizaFrase(c); desenhaTopo();
@@ -946,8 +982,9 @@ function abasCliHtml(c){
   const rCob = c.st ? (pg ? 'recebeu ' + brl(pg) : 'não pagou') : (cob ? brl(cob) : 'sem cobrança');
   const rPed = c.recusou ? 'não quis' : (ovosTxt(c) || 'sem pedido');
   const n = [limpa(c.obs1 || ''), c.marca, c.fora].filter(Boolean).length;
+  const fica = ficaDevendo(c), rRes = fica ? 'fica ' + brl(fica) : (num(c.cob) || notaHoje(c) ? '✓ tudo pago' : 'nada');
   const rMais = c.fora ? 'não passei' : c.marca ? '📍 marcado' : n ? n + ' anotação' : 'nome e ajustes';
-  return [['cob', '💰 Cobrança', rCob], ['ped', '🥚 Pedido', rPed], ['mais', '📝 Mais', rMais]].map(([k, t, r]) => `<button data-aba="${k}" class="${abaCli === k ? 'on' : ''}">${t}<small>${esc(r)}</small></button>`).join('');
+  return [['cob', '💰 Cobrança', rCob], ['ped', '🥚 Pedido', rPed], ['res', '📋 Resumo', rRes], ['mais', '📝 Mais', rMais]].map(([k, t, r]) => `<button data-aba="${k}" class="${abaCli === k ? 'on' : ''}">${t}<small>${esc(r)}</small></button>`).join('');
 }
 function desenhaGaveta(){
   const c = clientes().find(x => x.id===aberto); if(!c) return;
@@ -956,9 +993,9 @@ function desenhaGaveta(){
   const recado = c.recado ? `<div class="recadoBox ${/s[oó] deixar se pagar/i.test(c.recado) ? 'forte' : ''}"><small>Recado do patrão</small>📌 ${esc(c.recado)}</div>` : '';
   let corpo = '';
   if(abaCli === 'cob') corpo = `
-    <div class="contas" id="gContas">${contasHtml(c)}</div>
+    <div class="contas" id="gContas" data-modo="cob">${cobHtml(c)}</div>
     <label class="lbl" for="gPg" style="font-size:16px">Quanto recebeu?</label>
-    <div class="chips" id="gAtalhos" style="margin-bottom:8px">${atalhosHtml(c)}</div>
+    <div class="chips" id="gAtalhos" data-modo="cob" style="margin-bottom:8px">${atalhosCob(c)}</div>
     <input class="campo pg" id="gPg" inputmode="decimal" value="${esc(c.pg)}" placeholder="Digite o valor ou toque num atalho">
     <div id="frase">${fraseHtml(c)}</div>`;
   else if(abaCli === 'ped') corpo = c.recusou ? `<div class="item" style="border-color:var(--bairro);margin-top:10px"><b style="color:var(--bairro)">Não quis o pedido</b><p class="nota" style="margin:4px 0 0">Nenhum ovo ficou.${c.pedido && ovosTxt({itens:c.pedido}) ? ' O pedido era: ' + esc(ovosTxt({itens:c.pedido})) + '.' : ''}</p></div>
@@ -970,6 +1007,8 @@ function desenhaGaveta(){
       ${pendente(c) ? '<button class="btn bverde" data-acao="deixouresto" style="margin-top:8px">✓ Já deixei o resto</button>' : ''}</div>
     <button class="add" data-acao="maisovo" style="margin-top:10px">+ Outro tipo de ovo para este cliente</button>
     <button class="btn sec" data-acao="recusou" style="margin-top:8px">Cliente não quis o pedido</button>`;
+  else if(abaCli === 'res') corpo = `<div id="gResumo">${resumoHtml(c)}</div>
+    <p class="nota" style="margin:10px 2px 0">Mostre esta tela para o cliente. Ela muda na hora quando você mexe na cobrança ou no pedido.</p>`;
   else corpo = `
     <label class="lbl" for="gObs1">Minha anotação (OBS 1)</label>
     <input class="campo" id="gObs1" data-campo="obs1" value="${esc(c.obs1)}" placeholder="Ex.: dono só chega depois das 10h">
@@ -1666,7 +1705,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '37';
+const VERSAO = '38';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
