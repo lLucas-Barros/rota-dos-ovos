@@ -399,7 +399,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 47. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 48. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -597,11 +597,18 @@ function carregarLocal(){ try{ const s = localStorage.getItem(CHAVE); const d = 
 
 /* ---------- contas ---------- */
 const clientes = () => E.linhas.filter(l => l.tipo==='cliente');
+function pixDe(c){ // quanto deste pagamento foi no Pix (vai direto para a conta do patrão)
+  const pg = num(c.pg) || 0; if(pg <= 0) return 0;
+  if(c.pixModo === 'pix') return pg;
+  if(c.pixModo === 'parte') return Math.min(pg, Math.max(0, num(c.pixV) || 0));
+  return 0;
+}
 function totais(){
-  let cob=0, rec=0, feitos=0, n=0;
-  for(const c of clientes()){ if(c.fora) continue; n++; cob += num(c.cob)||0; rec += num(c.pg)||0; if(c.st) feitos++; }
+  let cob=0, rec=0, pix=0, feitos=0, n=0;
+  for(const c of clientes()){ if(c.fora) continue; n++; cob += num(c.cob)||0; rec += num(c.pg)||0; pix += pixDe(c); if(c.st) feitos++; }
   const desp = E.despesas.reduce((s,d) => s + (num(d.valor)||0), 0);
-  return {cob, rec, falta: cob-rec, feitos, n, desp, bolsa: Math.round((rec - desp)*100)/100}; // bolsa = líquido para entregar
+  pix = Math.round(pix*100)/100; const din = Math.round((rec - pix)*100)/100;
+  return {cob, rec, pix, din, falta: cob-rec, feitos, n, desp, bolsa: Math.round((din - desp)*100)/100}; // bolsa = dinheiro − despesas
 }
 
 function falta(c){ // quanto o cliente ainda deve desta cobrança
@@ -1017,6 +1024,15 @@ function atalhosHtml(c){
   else if(nota) atalhos.push(['Nota ' + brl(nota), String(nota)]);
   return atalhos.map(([t, v]) => `<button data-pgv="${esc(v)}" class="${limpa(c.pg) !== '' && num(c.pg) === num(v) ? 'on' : ''}">${esc(t)}</button>`).join('');
 }
+function pixHtml(c){
+  if(!((num(c.pg) || 0) > 0)) return '';
+  const m = c.pixModo || 'din';
+  return `<span class="lbl" style="margin-top:10px">Como ele pagou?</span>
+    <div class="chips">${[['din', '💵 Dinheiro'], ['pix', '📱 Pix'], ['parte', 'Parte no Pix']].map(([k, t]) => `<button data-pix="${k}" class="${m === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    ${m === 'parte' ? `<label class="lbl" for="gPixV">Quanto foi no Pix?</label><input class="campo" id="gPixV" inputmode="decimal" value="${esc(c.pixV || '')}" placeholder="0">
+    <p class="nota" style="margin:4px 2px 0">Em dinheiro: <b id="gPixDin">${esc(brl(r2((num(c.pg) || 0) - pixDe(c))))}</b></p>` : ''}
+    ${m !== 'din' ? '<p class="nota" style="margin:4px 2px 0">O Pix não entra na conta da bolsa.</p>' : ''}`;
+}
 function atualizaContas(c){ // muda os valores de cima sem redesenhar os campos (o teclado continua aberto)
   const k = $('#gContas'); if(k) k.innerHTML = k.dataset.modo === 'cob' ? cobHtml(c) : contasHtml(c);
   const a = $('#gAtalhos'); if(a) a.innerHTML = a.dataset.modo === 'cob' ? atalhosCob(c) : atalhosHtml(c);
@@ -1068,6 +1084,7 @@ function desenhaGaveta(){
     <label class="lbl" for="gPg" style="font-size:16px">Quanto recebeu?</label>
     <div class="chips" id="gAtalhos" data-modo="cob" style="margin-bottom:8px">${atalhosCob(c)}</div>
     <input class="campo pg" id="gPg" inputmode="decimal" value="${esc(c.pg)}" placeholder="Digite o valor ou toque num atalho">
+    <div id="gPix">${pixHtml(c)}</div>
     <div id="frase">${fraseHtml(c)}</div>`;
   else if(abaCli === 'ped') corpo = c.recusou ? `<div class="item" style="border-color:var(--bairro);margin-top:10px"><b style="color:var(--bairro)">Não quis o pedido</b><p class="nota" style="margin:4px 0 0">Nenhum ovo ficou.${c.pedido && ovosTxt({itens:c.pedido}) ? ' O pedido era: ' + esc(ovosTxt({itens:c.pedido})) + '.' : ''}</p></div>
     <button class="btn sec" data-acao="desfazrecusa">Desfazer: ele ficou com o pedido</button>` : `
@@ -1511,9 +1528,10 @@ function desenhaFechamento(){
   const mk = clientes().filter(c => c.marca && !c.fora);
   el.innerHTML = (mk.length ? `<div class="avisoResto" style="background:#D6338A">📍 ${mk.length} cliente${mk.length > 1 ? 's' : ''} ainda marcado${mk.length > 1 ? 's' : ''}:<div>${mk.map(c => esc(c.nome)).join(', ')}</div></div>` : '') + (pr.length ? `<div class="avisoResto">📦 Ainda falta deixar ovo para ${pr.length} cliente${pr.length > 1 ? 's' : ''}:${pr.map(c => `<div>${esc(c.nome)}: ${esc(c.faltaDeixar)}</div>`).join('')}</div>` : '') + `
     <div class="fProg">${t.feitos === t.n ? '✓ Todos os clientes marcados' : `<b>${t.feitos} de ${t.n}</b> clientes marcados · <span class="verm">faltam ${t.n - t.feitos}</span>`}</div>
-    <div class="soma"><span>Recebido dos clientes</span><span class="verde">${esc(brl(t.rec))}</span></div>
+    <div class="soma"><span>Recebido em dinheiro</span><span class="verde">${esc(brl(t.din))}</span></div>
     <div class="soma"><span>− Despesas</span><span class="verm">${esc(brl(t.desp))}</span></div>
-    <div class="liquido"><span>Líquido para entregar</span><b>${esc(brl(t.bolsa))}</b></div>
+    <div class="liquido"><span>Deve ter na bolsa</span><b>${esc(brl(t.bolsa))}</b></div>
+    ${t.pix ? `<div class="soma" style="margin-top:6px"><span>📱 Recebido no Pix<br><small class="nota">foi direto para a conta do patrão, não entra na bolsa</small></span><span>${esc(brl(t.pix))}</span></div>` : ''}
     <div class="soma" style="margin-top:10px"><span>Total que era para cobrar</span><span>${esc(brl(t.cob))}</span></div>
     <div class="soma"><span>Ficou faltando receber</span><span class="verm">${esc(brl(faltaTot))}</span></div>
     <span class="lbl">Como ficaram os clientes</span>
@@ -1582,7 +1600,7 @@ function gerarPdf(fotos){
   doc.setTextColor(33,24,15); doc.setFont('helvetica','normal'); doc.setFontSize(10);
   doc.text(`Clientes: ${conta('S')} pagaram · ${conta('P')} por conta · ${conta('N')} não pagaram · ${conta('F')} só ovo · ${conta('A')} à vista` + (semMarca ? ` · ${semMarca} sem marcação` : '') + (fora ? ` · ${fora} não visitados` : ''), M, 57, {maxWidth: W-2*M});
   const dif = Math.round((t.desp + t.bolsa - t.rec)*100)/100;
-  doc.text(`Recebido: ${brl(t.rec)}   -   Despesas: ${brl(t.desp)}   =   Líquido para entregar: ${brl(t.bolsa)}`, M, 63, {maxWidth: W-2*M});
+  doc.text(`Recebido: ${brl(t.rec)} (dinheiro ${brl(t.din)}${t.pix ? ' · Pix ' + brl(t.pix) : ''})   ·   Deve ter na bolsa: ${brl(t.bolsa)} (ver o balanço no final)`, M, 63, {maxWidth: W-2*M});
   let y = 77;
   const secao = (titulo, cor, head, body, foot, extra={}) => {
     if(!body.length) return;
@@ -1601,21 +1619,13 @@ function gerarPdf(fotos){
   const corSt = d => { if(d.section==='body' && d.column.index===0 && typeof d.cell.raw === 'string') d.cell.styles.fillColor = CORP[d.cell.raw] || [255,255,255]; };
   const soma = (lst, f) => lst.reduce((s,c) => s + (f(c)||0), 0);
   const locais = grupos();
-  // 1) resumo por local
-  secao('RESUMO POR LOCAL', [181,26,0], ['Local', 'Clientes', 'A cobrar', 'Recebido', 'Falta receber'],
-    locais.map(g => { const a = g.clientes.filter(c => !c.fora);
-      return [g.nome, a.length, brl(soma(a, c => num(c.cob))), brl(soma(a, c => num(c.pg))), brl(soma(a, falta))]; }),
-    ['TOTAL', ativos.length, brl(t.cob), brl(t.rec), brl(soma(ativos, falta))],
-    {columnStyles:{0:{fontStyle:'bold', textColor:[181,26,0]}, 1:{halign:'center', cellWidth:22}, 2:{halign:'right'}, 3:{halign:'right'}, 4:{halign:'right'}},
-     didParseCell: d => { if((d.section==='head' || d.section==='foot') && d.column.index >= 1) d.cell.styles.halign = d.column.index === 1 ? 'center' : 'right'; }});
-  // 2) cada local, na ordem da planilha
-  doc.addPage(); y = 15;
+  // 2) cada local, na ordem da planilha (começa já na capa)
   for(const g of locais){
     if(!g.clientes.length) continue;
     const a = g.clientes.filter(c => !c.fora);
     if(y > 235){ doc.addPage(); y = 15; }
     secao(g.nome, [181,26,0], ['Situação', 'Cliente', 'Ovos que ficaram', 'Cobrança', 'Recebeu', 'Deve', 'Observação'],
-      g.clientes.map(c => [sitDe(c), c.nome, ovosTxt(c), R$(num(c.cob)) || c.cob, R$(num(c.pg) || null), R$(falta(c)), obs(c)]),
+      g.clientes.map(c => [sitDe(c), c.nome, ovosTxt(c), R$(num(c.cob)) || c.cob, (R$(num(c.pg) || null)) + (pixDe(c) ? (pixDe(c) >= (num(c.pg) || 0) ? ' (Pix)' : ' (' + brl(pixDe(c)) + ' Pix)') : ''), R$(falta(c)), obs(c)]),
       ['', 'Total de ' + g.nome, '', brl(soma(a, c => num(c.cob))), brl(soma(a, c => num(c.pg))), brl(soma(a, falta)), ''],
       {corTitulo:[181,26,0], columnStyles:{0:{cellWidth:19, halign:'center', fontStyle:'bold', fontSize:7}, 1:{fontStyle:'bold', cellWidth:34}, 2:{cellWidth:32}, 3:{halign:'right'}, 4:{halign:'right'}, 5:{halign:'right', fontStyle:'bold'}},
        didParseCell: d => { corSt(d); if(d.section==='body' && g.clientes[d.row.index] && g.clientes[d.row.index].fora) d.cell.styles.textColor = [150,140,128]; }});
@@ -1632,26 +1642,78 @@ function gerarPdf(fotos){
   secao('PRECISA COBRAR, POR LOCAL', [242,135,111], ['Situação', 'Cliente', 'Cobrança', 'Recebeu', 'Ainda deve', 'Observação'], corpoDev,
     ['', 'Total que falta', '', '', brl(soma(ativos, falta)), ''],
     {columnStyles:{0:{cellWidth:19, halign:'center', fontStyle:'bold', fontSize:7}, 1:{fontStyle:'bold'}, 2:{halign:'right'}, 3:{halign:'right'}, 4:{halign:'right', fontStyle:'bold'}}, didParseCell: corSt});
-  // 4) despesas
+  // 4) balanço da rota (página própria)
+  doc.addPage();
+  const BW = 130, bx = (W - BW) / 2; let by = 0;
+  doc.setFillColor(33,24,15); doc.rect(0,0,W,24,'F');
+  doc.setTextColor(255,197,49); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('FECHAMENTO', M, 9);
+  doc.setTextColor(246,243,236); doc.setFontSize(16); doc.text('Balanço da rota · ' + E.titulo, M, 18);
+  by = 36;
+  const linhaB = (txt, val, o = {}) => {
+    doc.setFont('helvetica', o.negrito ? 'bold' : 'normal'); doc.setFontSize(o.tam || 11); doc.setTextColor(...(o.cor || [33,24,15]));
+    doc.text(txt, bx + (o.rec || 0), by); doc.setTextColor(...(o.corV || o.cor || [33,24,15])); doc.text(val, bx + BW, by, {align:'right'});
+    if(o.sub){ doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110,98,83); doc.text(o.sub, bx + (o.rec || 0), by + 4); }
+    by += o.sub ? 6 : 3; doc.setDrawColor(226,221,211); doc.line(bx, by, bx + BW, by); by += 6;
+  };
   const desp = E.despesas.filter(d => num(d.valor));
-  secao('DESPESAS DO DIA', [255,197,49], ['Item', 'Valor'],
-    [['Recebido dos clientes', brl(t.rec)]].concat(desp.map(d => ['- ' + d.nome, brl(num(d.valor))])),
-    ['Líquido para entregar', brl(t.bolsa)], {columnStyles:{1:{halign:'right'}}, tableWidth: 110});
-  if(fotos && fotos.length){ // comprovantes de entrega: 2 por linha
-    doc.addPage(); let y = 16;
-    doc.setTextColor(33,24,15); doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.text('COMPROVANTES DE ENTREGA (FOTOS)', M, y); y += 8;
-    const cw = (W - 2*M - 8) / 2, maxH = 105; let col = 0, rowH = 0;
-    for(const f of fotos){
-      let iw = cw, ih = cw * f.h / f.w; if(ih > maxH){ ih = maxH; iw = maxH * f.w / f.h; }
-      if(col === 0 && y + ih + 14 > 284){ doc.addPage(); y = 16; }
-      const x = M + col * (cw + 8);
-      doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(33,24,15); doc.text(doc.splitTextToSize(f.c.nome, cw)[0], x, y);
-      doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110,98,83);
-      const d = new Date(f.em); doc.text(`${bairroDe(f.c.id)} · ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}`, x, y + 4);
-      doc.addImage(f.url, 'JPEG', x, y + 6, iw, ih);
-      rowH = Math.max(rowH, ih + 14);
-      if(col === 1){ y += rowH; rowH = 0; col = 0; } else col = 1;
-    }
+  linhaB('Recebido em dinheiro', brl(t.din), {negrito: true, corV: [46,125,50]});
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(110,98,83); doc.text('Despesas do dia (pagas com o dinheiro recebido)', bx, by); by += 6;
+  if(desp.length) desp.forEach(d => linhaB(d.nome, '- ' + brl(num(d.valor)), {rec: 5, tam: 10}));
+  else linhaB('Nenhuma despesa', '- ' + brl(0), {rec: 5, tam: 10, cor: [110,98,83]});
+  linhaB('Total de despesas', '- ' + brl(t.desp), {negrito: true, corV: [181,26,0]});
+  doc.setFillColor(33,24,15); doc.roundedRect(bx, by - 2, BW, 15, 2, 2, 'F');
+  doc.setTextColor(255,197,49); doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.text('DEVE TER NA BOLSA', bx + 5, by + 7.5); doc.text(brl(t.bolsa), bx + BW - 5, by + 7.5, {align:'right'});
+  by += 22;
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(110,98,83); doc.text('Para conferência (não entra na conta da bolsa)', bx, by); by += 6;
+  if(t.pix) linhaB('Recebido no Pix', brl(t.pix), {tam: 10, sub: 'foi direto para a conta do administrador'});
+  linhaB('Total recebido (dinheiro + Pix)', brl(t.rec), {tam: 10});
+  linhaB('Ficou faltando receber dos clientes', brl(soma(ativos, falta)), {tam: 10});
+  linhaB('Clientes visitados', `${ativos.length} de ${cs.length}`, {tam: 10});
+  by += 16; doc.setDrawColor(150,150,150);
+  doc.line(bx, by, bx + 58, by); doc.line(bx + BW - 58, by, bx + BW, by);
+  doc.setFontSize(9); doc.setTextColor(110,98,83); doc.text('Entregador', bx, by + 5); doc.text('Conferido por', bx + BW - 58, by + 5);
+  // 5) fotos da entrega: um quadro por cliente, na ordem da rota
+  if(fotos && fotos.length){
+    const porCli = []; for(const c of cs){ const fs = fotos.filter(f => f.c === c); if(fs.length) porCli.push({c, fs}); }
+    const topo = () => {
+      doc.addPage(); doc.setFillColor(33,24,15); doc.rect(0,0,W,24,'F');
+      doc.setTextColor(255,197,49); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('COMPROVANTES DE ENTREGA', M, 9);
+      doc.setTextColor(246,243,236); doc.setFontSize(16); doc.text('Fotos da entrega · ' + E.titulo, M, 18);
+      doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(110,98,83);
+      doc.text(`Caixas deixadas no estabelecimento com autorização do cliente. ${porCli.length} cliente${porCli.length > 1 ? 's' : ''} com foto.`, M, 31);
+      return 36;
+    };
+    const pagto = c => { const pg = num(c.pg) || 0, f = falta(c), px = pixDe(c);
+      const tp = px ? (px >= pg ? ' no Pix' : ` (${brl(px)} no Pix)`) : '';
+      if(c.st === 'N') return 'Não pagou' + (f ? ' · deve ' + brl(f) : '');
+      if(c.st === 'P') return `Deu ${brl(pg)} por conta${tp}` + (f ? ' · deve ' + brl(f) : '');
+      if(pg) return `Pagou ${brl(pg)}${tp}`; return sitDe(c); };
+    const ovoTxt = c => itensDe(c).filter(i => i.ovo || i.qtd).map(i => { const k = chaveOvo(i.ovo); const nm = k.startsWith('OUTRO|') ? i.ovo : nomeOvo(k); const q = cxNum(i.qtd); return `${nm} · ${fmtCx(q)} caixa${q > 1 ? 's' : ''}`; }).join(' + ') || 'sem pedido';
+    const GAP = 6, CW = (W - 2*M - GAP) / 2, FH = 88, CH = 12 + FH + 17;
+    let yy = topo(), col = 0;
+    porCli.forEach((p, idx) => {
+      const largo = p.fs.length > 1;
+      if(largo && col === 1){ yy += CH + GAP; col = 0; }
+      if(yy + CH > 286){ yy = topo(); col = 0; }
+      const x = M + col * (CW + GAP), cw = largo ? W - 2*M : CW;
+      doc.setDrawColor(220,214,203); doc.setFillColor(250,248,243); doc.roundedRect(x, yy, cw, CH, 2, 2, 'FD');
+      doc.setFillColor(181,26,0); doc.circle(x + 6, yy + 6, 3.2, 'F');
+      doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text(String(idx + 1), x + 6, yy + 7.2, {align:'center'});
+      doc.setTextColor(33,24,15); doc.setFontSize(11); doc.text(doc.splitTextToSize(p.c.nome + (largo ? `  ·  ${p.fs.length} fotos` : ''), cw - 16)[0], x + 11, yy + 5.5);
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(110,98,83); doc.text(bairroDe(p.c.id), x + 11, yy + 9.5);
+      const n = p.fs.length, fw = (cw - 6 - (n - 1) * 4) / n;
+      p.fs.forEach((f, i) => {
+        let iw = fw, ih = fw * f.h / f.w; if(ih > FH){ ih = FH; iw = FH * f.w / f.h; }
+        const fx = x + 3 + i * (fw + 4) + (fw - iw) / 2, fy = yy + 12 + (FH - ih) / 2;
+        doc.addImage(f.url, 'JPEG', fx, fy, iw, ih);
+      });
+      const d = new Date(p.fs[0].em), iy = yy + 12 + FH + 4.5;
+      doc.setFontSize(8.5); doc.setTextColor(33,24,15);
+      doc.text(`Data: ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}`, x + 3, iy);
+      doc.text(doc.splitTextToSize('Ovo: ' + ovoTxt(p.c), cw - 6)[0], x + 3, iy + 4.5);
+      doc.text(doc.splitTextToSize('Pagamento: ' + pagto(p.c), cw - 6)[0], x + 3, iy + 9);
+      if(largo || col === 1){ yy += CH + GAP; col = 0; } else col = 1;
+    });
   }
   const n = doc.getNumberOfPages();
   for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110,98,83); doc.text(`${E.titulo} · página ${i} de ${n}`, W/2, 291, {align:'center'}); }
@@ -1670,7 +1732,7 @@ function resumoTexto(){
     return c.recusou ? `🔵 ${c.nome}: não quis o pedido` : `🔵 ${c.nome}: ${ovosTxt(c) ? 'ficou ' + ovosTxt(c) : 'sem pedido'}`;
   };
   const blocos = grupos().filter(g => g.clientes.length).map(g => `*${g.nome}*\n` + g.clientes.map(linha).join('\n')).join('\n\n');
-  return `*Rota ${E.titulo}*\nA cobrar: ${brl(t.cob)}\nRecebido: ${brl(t.rec)}\nFalta receber: ${brl(Math.max(0,t.falta))}\nDespesas: ${brl(t.desp)}\n*Líquido para entregar: ${brl(t.bolsa)}*\n(✅ pagou · 🟡 por conta · 🔴 não pagou · 🔵 só ovo · 🟣 à vista)\n\n` + blocos;
+  return `*Rota ${E.titulo}*\nA cobrar: ${brl(t.cob)}\nRecebido: ${brl(t.rec)}\nFalta receber: ${brl(Math.max(0,t.falta))}\nDespesas: ${brl(t.desp)}\n${t.pix ? 'Pix: ' + brl(t.pix) + ' (não entra na bolsa)\n' : ''}*Deve ter na bolsa: ${brl(t.bolsa)}*\n(✅ pagou · 🟡 por conta · 🔴 não pagou · 🔵 só ovo · 🟣 à vista)\n\n` + blocos;
 }
 
 /* ---------- avisos e confirmação ---------- */
@@ -1809,6 +1871,8 @@ $('#gavIn').addEventListener('change', e => {
 });
 $('#gavIn').addEventListener('click', e => {
   const c = atual(); if(!c) return;
+  const px = e.target.closest('[data-pix]');
+  if(px){ c.pixModo = px.dataset.pix === 'din' ? undefined : px.dataset.pix; salvar(); $('#gPix').innerHTML = pixHtml(c); desenhaTopo(); if(c.pixModo === 'parte') $('#gPixV')?.focus(); return; }
   if(e.target.closest('[data-acao=foto]')){ $('#gFotoIn').click(); return; }
   const rf = e.target.closest('[data-rmfoto]');
   if(rf){ const id = rf.dataset.rmfoto; perguntar('Apagar esta foto?', 'Apagar', async () => { try{ await fFaz('readwrite', o => o.delete(id)); }catch(err){} c.fotos = Math.max(0, (c.fotos || 1) - 1); salvar(); desenhaGaveta(); desenhaLista(); }); return; }
@@ -1870,8 +1934,11 @@ $('#gavIn').addEventListener('input', e => {
   const el = e.target;
   if(el.id==='gPg'){
     c.pg = el.value; c.v2 = true; c.manual = false;
-    aplica(c); salvar(); atualizaContas(c); return;
+    aplica(c); salvar(); atualizaContas(c);
+    const gp = $('#gPix'); if(gp && !gp.contains(document.activeElement)) gp.innerHTML = pixHtml(c);
+    return;
   }
+  if(el.id==='gPixV'){ c.pixV = el.value; salvar(); desenhaTopo(); const d = $('#gPixDin'); if(d) d.textContent = brl(r2((num(c.pg) || 0) - pixDe(c))); return; }
   if(el.dataset.it != null){ itensDe(c)[+el.dataset.it][el.dataset.fi] = el.value; sincroniza(c); aplica(c); salvar(); atualizaContas(c); return; }
   if(el.dataset.campo){ c[el.dataset.campo] = el.value; if(el.dataset.campo === 'cob' || el.dataset.campo === 'pag'){ aplica(c); atualizaContas(c); } if(el.dataset.campo === 'obs2') c.manual = true; { const g = $('#gAbas'); if(g) g.innerHTML = abasCliHtml(c); } salvar(); }
 });
@@ -1944,7 +2011,7 @@ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persis
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && E && clientes().length){ try{ localStorage.setItem(CHAVE, JSON.stringify(E)); }catch(e){} } });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '47';
+const VERSAO = '48';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
