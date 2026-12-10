@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => aplicaTema(document.document
 html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 button,a,input,label,summary{touch-action:manipulation}
 select,textarea{font-size:16px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid #2B6FD6;outline-offset:2px}
@@ -56,10 +56,11 @@ header.top{background:var(--topo,#21180F);color:#F6F3EC;border-bottom:1px solid 
 .top .sub{opacity:.75;font-size:14px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .placar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.placar div{background:rgba(255,255,255,.08);border-radius:14px;padding:10px 12px}
+.placar div{background:rgba(255,255,255,.08);border-radius:14px;padding:10px 8px}
 :root[data-theme=light] .placar div{background:rgba(255,255,255,.08)}
 .placar small{display:block;font-size:13px;opacity:.8}
-.placar b{font-size:clamp(17px,4.6vw,24px);white-space:nowrap;font-weight:800}
+.placar div{min-width:0}
+.placar b{display:block;font-size:clamp(17px,4.6vw,24px);white-space:nowrap;font-weight:800;overflow:hidden}
 .placar div:first-child b{color:#FF7A6B}.placar .rec b{color:#5FD36A}.placar .fal b{color:#FFC83D}
 .prog{height:10px;background:rgba(255,255,255,.15);border-radius:9px;margin-top:12px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--gema);border-radius:9px;transition:width .3s}
@@ -372,7 +373,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 40. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 41. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -771,11 +772,25 @@ function motivoFica(c){
 }
 /* ---------- tela de clientes ---------- */
 function bairroDe(id){ let b=''; for(const l of E.linhas){ if(l.tipo==='bairro') b=l.nome; else if(l.id===id) return b; } return b; }
+function cabe(sel){ // diminui a letra até o valor caber no quadrinho
+  const el = $(sel); if(!el) return;
+  el.style.fontSize = '';
+  let t = parseFloat(getComputedStyle(el).fontSize) || 20;
+  while(el.scrollWidth > el.clientWidth + 1 && t > 11){ t -= 1; el.style.fontSize = t + 'px'; }
+}
+function cabeTodos(){ // os 3 números ficam do mesmo tamanho, o maior que couber
+  const ids = ['#pCob', '#pRec', '#pFal']; ids.forEach(cabe);
+  const t = Math.min(...ids.map(i => $(i) ? parseFloat(getComputedStyle($(i)).fontSize) : 99));
+  ids.forEach(i => { if($(i)) $(i).style.fontSize = t + 'px'; });
+}
+addEventListener('resize', cabeTodos);
+function arrumaBarra(){ requestAnimationFrame(() => window.scrollTo(window.scrollX, Math.min(window.scrollY, Math.max(0, document.documentElement.scrollHeight - innerHeight)))); }
 function desenhaTopo(){
   const t = totais();
   $('#titulo').textContent = E.titulo;
   $('#subt').textContent = 'Rota de entrega de ovos';
   $('#pCob').textContent = brl(t.cob); $('#pRec').textContent = brl(t.rec); $('#pFal').textContent = brl(Math.max(0,t.falta));
+  cabeTodos();
   $('#barra').style.width = (t.n ? t.feitos/t.n*100 : 0) + '%';
   $('#progt').textContent = `${t.feitos} de ${t.n} clientes marcados`;
 }
@@ -1567,12 +1582,13 @@ $('#visao').addEventListener('click', e => {
   if(b.dataset.v === 'mini'){ mini = !mini; if(mini){ filtro = 'todos'; $('#busca').value = ''; desenhaFiltros(); } desenhaVisao(); desenhaLista(); window.scrollTo(0, 0); }
   if(b.dataset.v === 'fechar'){ FECH = new Set(locais()); salvaFech(); desenhaLista(); window.scrollTo(0, 0); }
   if(b.dataset.v === 'abrir'){ FECH.clear(); salvaFech(); desenhaLista(); }
+  arrumaBarra();
 });
 $('#lista').addEventListener('click', e => {
   if(e.target.closest('[data-abrir]')) return $('#arq').click();
   const vai = e.target.closest('[data-vai]'); if(vai) return irPara(vai.dataset.vai);
   const loc = e.target.closest('[data-loc]');
-  if(loc){ const n = loc.dataset.loc; if(mini) return irPara(null, n); if($('#busca').value || filtro !== 'todos') return; if(FECH.has(n)) FECH.delete(n); else FECH.add(n); salvaFech(); desenhaLista(); const h = document.querySelector(`h2.bairro[data-loc="${CSS.escape(n)}"]`); if(h && h.getBoundingClientRect().top < 120) h.scrollIntoView({block:'start'}); return; }
+  if(loc){ const n = loc.dataset.loc; if(mini) return irPara(null, n); if($('#busca').value || filtro !== 'todos') return; if(FECH.has(n)) FECH.delete(n); else FECH.add(n); salvaFech(); desenhaLista(); const h = document.querySelector(`h2.bairro[data-loc="${CSS.escape(n)}"]`); if(h && h.getBoundingClientRect().top < 120) h.scrollIntoView({block:'start'}); arrumaBarra(); return; }
   if(e.target.closest('[data-ir]')) return trocaTela(e.target.closest('[data-ir]').dataset.ir);
   const rp = e.target.closest('[data-rap]');
   if(rp){ const cl = clientes().find(k => k.id === rp.dataset.rid); if(cl) aplicaRapida(cl, rp.dataset.rap); return; }
@@ -1715,7 +1731,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '40';
+const VERSAO = '41';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
