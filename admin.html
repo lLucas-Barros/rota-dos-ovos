@@ -1306,7 +1306,7 @@ function telaAjustes(){
       <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 58. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 59. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" data-ac="atualizar">Atualizar o app agora</button>
     </div>
     <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
@@ -1546,7 +1546,7 @@ desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '58';
+const VERSAO = '59';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
