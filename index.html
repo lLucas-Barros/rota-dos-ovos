@@ -399,7 +399,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 49. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 50. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -1102,6 +1102,7 @@ function desenhaGaveta(){
     <input class="campo" id="gObs1" data-campo="obs1" value="${esc(c.obs1)}" placeholder="Ex.: dono só chega depois das 10h">
     <button class="opcCli ${c.marca ? 'on' : ''}" data-acao="marca"><span>📍 Marcar para voltar</span><span class="tog"></span></button>
     <button class="opcCli fo ${c.fora ? 'on' : ''}" data-acao="fora"><span>🚫 Não passei aqui hoje</span><span class="tog"></span></button>
+    <button class="opcCli" data-acao="trocalocal"><span>🔀 Trocar de local<br><small class="nota">Agora está em: ${esc(bairroDe(c.id) || 'sem local')}</small></span><span style="font-size:22px">›</span></button>
     <span class="lbl" style="font-size:15px;margin-top:16px">📷 Foto da entrega</span>
     <p class="nota" style="margin:0">Para quando deixar a caixa na porta. A foto vai junto no PDF do patrão.</p>
     <div class="fotos" id="gFotos"></div>
@@ -1750,6 +1751,31 @@ function perguntar(texto, sim, depois){
   $('#cSim').onclick = () => { sai(); depois(); };
 }
 
+/* ---------- trocar o cliente de local (o patrão mandou no lugar errado) ---------- */
+function mudaLocal(id, alvo){ // tira a linha do cliente e põe no fim do local escolhido
+  const L = E.linhas, i = L.findIndex(l => l.id === id); if(i < 0 || !alvo) return;
+  const [lin] = L.splice(i, 1);
+  let k = L.indexOf(alvo) + 1; while(k < L.length && L[k].tipo !== 'bairro') k++;
+  L.splice(k, 0, lin);
+}
+function escolheLocal(c){
+  const atual = bairroDe(c.id), bs = E.linhas.filter(l => l.tipo === 'bairro');
+  $('#confIn').innerHTML = `<div class="alca"></div><h3 style="margin:4px 0 4px">Mudar ${esc(c.nome)} para qual local?</h3>
+    <p class="nota" style="margin:0 0 10px">Agora está em ${esc(atual || 'sem local')}. Ele vai para o fim do local escolhido, no app, no PDF e na planilha.</p>
+    <div style="display:grid;gap:8px;max-height:55vh;overflow:auto">${bs.map((b, i) => `<button class="btn ${b.nome === atual ? '' : 'sec'}" data-loc="${i}" style="margin:0" ${b.nome === atual ? 'disabled' : ''}>${esc(b.nome)}${b.nome === atual ? ' · está aqui' : ''}</button>`).join('')}</div>
+    <button class="btn sec" id="cNao" style="margin-top:10px">Cancelar</button>`;
+  $('#fundo2').classList.add('on'); $('#conf').classList.add('on');
+  const sai = () => { $('#fundo2').classList.remove('on'); $('#conf').classList.remove('on'); };
+  $('#cNao').onclick = sai; $('#fundo2').onclick = sai;
+  $('#confIn').querySelectorAll('[data-loc]').forEach(b => b.onclick = () => {
+    const alvo = bs[+b.dataset.loc], antes = E.linhas.slice();
+    mudaLocal(c.id, alvo); sai(); salvar(); desenhaGaveta(); desenhaLista();
+    aviso(`🔀 ${c.nome} foi para ${alvo.nome}`, 'Desfazer', () => {
+      if(antes.length === E.linhas.length){ E.linhas = antes; salvar(); desenhaGaveta(); desenhaLista(); aviso(`${c.nome} voltou para ${atual}`); }
+    });
+  });
+}
+
 /* ---------- geral ---------- */
 function desenhaTudo(){
   desenhaTopo(); desenhaFiltros(); desenhaLista(); contasDespesas(); desenhaEstaRota(); desenhaFechamento();
@@ -1922,6 +1948,7 @@ $('#gavIn').addEventListener('click', e => {
   else if(k==='salvar'){ if(mudouCli()) delete c.antesRap; if(!limpa(c.nome)) c.nome = 'CLIENTE NOVO'; c.nome = c.nome.toUpperCase(); const nome = c.nome; salvar(); fechar(); aviso('✓ ' + nome + ' salvo'); }
   else if(k==='maisovo'){ itensDe(c).push({ovo:'', qtd:'', preco:''}); salvar(); desenhaGaveta(); }
   else if(k==='fora'){ c.fora = !c.fora; salvar(); desenhaGaveta(); }
+  else if(k==='trocalocal'){ escolheLocal(c); }
   else if(k==='marca'){ c.marca = !c.marca; salvar(); desenhaGaveta(); }
   else if(k==='deposita'){ c.deposita = !c.deposita; aplica(c); salvar(); atualizaFrase(c); }
   else if(k==='recusou'){ recusar(c); aplica(c); salvar(); desenhaGaveta(); aviso('Pedido tirado. Marque ainda se ele pagou alguma coisa.'); }
@@ -2011,7 +2038,7 @@ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persis
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && E && clientes().length){ try{ localStorage.setItem(CHAVE, JSON.stringify(E)); }catch(e){} } });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '49';
+const VERSAO = '50';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
