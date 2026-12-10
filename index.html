@@ -393,7 +393,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 45. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 46. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -655,10 +655,16 @@ function ovosVan(){ // os ovos que têm estoque lançado, na ordem branco/vermel
   return r;
 }
 function nomeOvo(key){ const [cat, cl] = key.split('|'); const a = CLASSES.find(x => x[0] === cl), b = CATS.find(x => x[0] === cat); return a && b ? a[1] + ' ' + b[1].toLowerCase() : cl; }
-function escolheVan(tp, k){
-  const atual = tp ? chaveOvo(tp) : '', lista = ovosVan();
-  const fora = atual && !atual.startsWith('OUTRO|') && !lista.includes(atual);
-  return `<div class="chips">${lista.map(key => `<button data-ovok="${key}" data-k="${k}" class="${atual === key ? 'on' : ''}">${nomeOvo(key)}</button>`).join('')}${fora ? `<button data-ovok="${atual}" data-k="${k}" class="on">${nomeOvo(atual)} · sem estoque</button>` : ''}</div>
+function escolheVan(it, k){ // primeiro a cor, depois só as classificações que essa cor tem na van
+  const tp = normTipo(it.ovo), atual = tp ? chaveOvo(tp) : '', lista = ovosVan();
+  const cats = CATS.filter(([c]) => lista.some(key => key.startsWith(c + '|'))).map(([c]) => c);
+  const [aCat, aCl] = atual && !atual.startsWith('OUTRO|') ? atual.split('|') : ['', ''];
+  const cat = aCat || (cats.includes(it.catSel) ? it.catSel : cats[0]);
+  const nomeCat = c => (CATS.find(x => x[0] === c) || [c, c])[1], nomeCl = c => (CLASSES.find(x => x[0] === c) || [c, c])[1];
+  const catsVer = cats.includes(cat) ? cats : [...cats, cat];
+  const cls = CLASSES.map(([c]) => c).filter(c => lista.includes(cat + '|' + c) || (cat === aCat && c === aCl));
+  return `<div class="chips">${catsVer.map(c => `<button data-ovcat="${c}" data-k="${k}" class="${c === cat ? 'on' : ''}">${nomeCat(c)}${cats.includes(c) ? '' : ' · sem estoque'}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:6px">${cls.map(c => `<button data-ovok="${cat}|${c}" data-k="${k}" class="${atual === cat + '|' + c ? 'on' : ''}">${nomeCl(c)}${lista.includes(cat + '|' + c) ? '' : ' · sem estoque'}</button>`).join('')}</div>
     <p class="nota" style="margin:6px 0 0">Só aparecem os ovos que você lançou no Estoque.</p>`;
 }
 function itemHtml(it, k, n){
@@ -667,7 +673,7 @@ function itemHtml(it, k, n){
   return `<div class="item">
     <div class="itop"><span>${n > 1 ? 'Ovo ' + (k+1) : 'Tipo de ovo'}</span>${n > 1 ? `<button class="mini" data-rmitem="${k}">Tirar este</button>` : ''}</div>
     ${kc === 'OUTRO' ? `<p class="nota" style="margin:0 0 6px">Na planilha está "${esc(tp)}". Escolha abaixo o ovo certo.</p>` : ''}
-    ${ovosVan().length ? escolheVan(tp, k) : `<div class="chips">${CATS.map(([c, nm]) => `<button data-cat="${c}" data-k="${k}" class="${cat === c ? 'on' : ''}">${nm}</button>`).join('')}</div>
+    ${ovosVan().length ? escolheVan(it, k) : `<div class="chips">${CATS.map(([c, nm]) => `<button data-cat="${c}" data-k="${k}" class="${cat === c ? 'on' : ''}">${nm}</button>`).join('')}</div>
     <div class="chips" style="margin-top:6px">${CLASSES.map(([c, nm]) => `<button data-cl="${c}" data-k="${k}" class="${cl === c ? 'on' : ''}">${nm}</button>`).join('')}</div>`}
     <label class="lbl" for="q${k}">Quantidade (caixas)</label>
     <div class="passo"><button data-passo="${k}" data-d="-1" aria-label="Uma caixa a menos">−</button><input class="campo" id="q${k}" data-it="${k}" data-fi="qtd" value="${esc(it.qtd)}" placeholder="0"><button data-passo="${k}" data-d="1" aria-label="Uma caixa a mais">+</button></div>
@@ -1729,6 +1735,14 @@ $('#gavIn').addEventListener('click', e => {
   const st = e.target.closest('[data-st]'); if(st) return marcarStatus(st.dataset.st);
   const pv = e.target.closest('[data-pgv]');
   if(pv){ c.pg = pv.dataset.pgv; c.v2 = true; c.manual = false; aplica(c); salvar(); desenhaGaveta(); desenhaTopo(); return; }
+  const oc = e.target.closest('[data-ovcat]');
+  if(oc){ // trocou a cor: fica na mesma classificação se tiver na van; senão pega a primeira que tiver
+    const it = itensDe(c)[+oc.dataset.k], cat = oc.dataset.ovcat, lista = ovosVan(); it.catSel = cat;
+    const cl = (chaveOvo(it.ovo || '').split('|')[1]) || '';
+    const alvo = lista.includes(cat + '|' + cl) ? cat + '|' + cl : lista.find(key => key.startsWith(cat + '|'));
+    if(alvo){ const [a, b] = alvo.split('|'); it.ovo = codOvo(a, b); }
+    sincroniza(c); aplica(c); salvar(); desenhaGaveta(); return;
+  }
   const ok = e.target.closest('[data-ovok]');
   if(ok){ const it = itensDe(c)[+ok.dataset.k]; const [cat, cl] = ok.dataset.ovok.split('|'); if(chaveOvo(it.ovo) !== ok.dataset.ovok) it.ovo = codOvo(cat, cl); sincroniza(c); aplica(c); salvar(); desenhaGaveta(); return; }
   const bc = e.target.closest('[data-cat], [data-cl]');
@@ -1847,7 +1861,7 @@ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persis
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && E && clientes().length){ try{ localStorage.setItem(CHAVE, JSON.stringify(E)); }catch(e){} } });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '45';
+const VERSAO = '46';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
