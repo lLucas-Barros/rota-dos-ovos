@@ -278,40 +278,43 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
 .mpNome{border:0;background:none;text-align:left;font:inherit;color:var(--ink);padding:0}
 .mpLeg{display:flex;flex-wrap:wrap;gap:10px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));font-size:12px}
 .mpLeg span{display:flex;align-items:center;gap:4px}.mpLeg b{width:11px;height:11px;border-radius:50%;display:inline-block}
-.papel{background:#fdfcf8;color:#2a2a2a;border-radius:8px;padding:12px 10px 14px;border:1.5px solid #4a4a4a}
-.papel .mao{font-family:"Marker Felt","Bradley Hand","Segoe Print","Comic Sans MS",cursive;color:#1a3fa0}
-.ptopo{display:flex;justify-content:space-between;gap:8px;border-bottom:1.5px solid #4a4a4a;padding-bottom:8px}
-.ptopo b{font-size:21px;letter-spacing:.5px}.ptopo small{display:block;font-size:11.5px;color:#555}
-.pdir{text-align:right;font-size:11.5px;color:#444;line-height:1.35}.pdir b{font-size:13px;letter-spacing:0}
-.pcampo{display:flex;align-items:flex-end;gap:6px;margin-top:8px;font-size:13px;color:#555}
-.pcampo span{flex:1;border-bottom:1px solid #888;color:#111;font-weight:700;font-size:15px;padding:0 2px 2px}
-.pcores{display:flex;gap:6px;margin:12px 0 8px}
-.pcores button{flex:1;position:relative;border:1.5px solid #4a4a4a;border-radius:18px;padding:8px 0;font:inherit;font-weight:800;font-size:14px;background:#fff;color:#2a2a2a}
-.pcores button.on{background:#2a2a2a;color:#fff}
-.pcores i{position:absolute;top:-8px;right:-4px;background:#e5483a;color:#fff;border-radius:10px;font-style:normal;font-size:11px;padding:1px 6px}
-.ptab{width:100%;border-collapse:collapse;table-layout:fixed}
-.ptab th{border:1.2px solid #4a4a4a;font-size:10px;padding:5px 1px;background:#f1eee6;color:#2a2a2a}
-.ptab th:first-child{width:22%}.ptab th:nth-child(2){width:29%}.ptab th:nth-child(3){width:20%}
-.ptab td{border:1.2px solid #4a4a4a;height:52px;padding:2px 2px;text-align:center;font-size:13px}
-.ptipo{font-weight:800;font-size:13px}.ptipo small{display:block;font-weight:500;font-size:10px;color:#2e7d32;margin-top:2px}.ptipo small.pneg{color:#b51a00}
-tr.pcom td{background:#fff7d6}
-tr.psem td{background:#eeeae2;color:#aaa}tr.psem .ptipo small{color:#b51a00}
-.pqtd{display:flex;align-items:center;justify-content:space-between;gap:2px}
-.pqtd button{width:30px;height:30px;border-radius:50%;border:0;background:#2a2a2a;color:#fff;font:inherit;font-size:18px;font-weight:800;padding:0;flex:none}
-.pqtd .pnum{flex:1;width:auto;height:34px;border-radius:6px;background:none;color:#1a3fa0;font-size:19px;font-weight:400;min-width:24px}
-.pmeia{font-size:9.5px;color:#555;margin-top:1px}
-.ppreco{border:0;background:none;font:inherit;font-size:12px;color:#999;line-height:1.35;padding:2px;width:100%}
-.ppreco.mao{color:#1a3fa0;font-size:12.5px}.ppreco{white-space:nowrap}
-.psub{text-align:right!important;font-size:14px}
-.pconta{display:block;font-size:10.5px;white-space:nowrap;letter-spacing:-.2px}.psoma{display:block;border-top:1px solid #888;font-size:14px;margin-top:1px}
-.ptotal{display:flex;justify-content:flex-end}
-.ptotal span{border:1.2px solid #4a4a4a;border-top:0;padding:9px 10px;font-weight:800;font-size:12px}
-.ptotal span.mao{min-width:84px;text-align:center;border-left:0;font-size:19px;font-weight:400;padding:5px 8px}
-.poutro{border:1px solid #bbb;border-radius:10px;padding:8px 10px;margin-top:10px;background:#fff}.poutro .lbl{color:#555}
-.poutroBtn{display:block;width:100%;margin-top:10px;border:1.5px dashed #888;border-radius:10px;background:none;padding:9px;font:inherit;font-size:13.5px;color:#555}
-.plista{margin-top:12px;font-size:13px;border-top:1.5px solid #4a4a4a;padding-top:8px;line-height:1.55}
-.pass{display:flex;gap:10px;margin-top:16px}
-.pass div{flex:1;border-top:1px solid #888;text-align:center;font-size:11px;color:#666;padding-top:4px}.pass b{color:#222;font-size:13px}.pass span{color:#1a3fa0}
+.pnota{background:var(--card);border-radius:20px;box-shadow:0 1px 0 var(--line),0 6px 18px rgba(0,0,0,.08);overflow:hidden;color:var(--ink)}
+.pcab{background:var(--gema);color:var(--gemaInk);padding:14px 16px 18px;display:flex;justify-content:space-between;gap:10px}
+.pcab .t{font-size:11px;font-weight:800;letter-spacing:1.6px;opacity:.75}.pcab .n{font-size:22px;font-weight:900;letter-spacing:.3px;margin-top:1px}
+.pcab .d{text-align:right;font-size:11.5px;line-height:1.45;opacity:.92}.pcab .d b{font-size:13.5px}
+.pserr{height:12px;margin-top:-6px;background:radial-gradient(circle at 6px 0,transparent 6px,var(--card) 6.5px) -6px 0/12px 12px repeat-x}
+.pcli{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:4px 16px 12px;border-bottom:1.5px dashed var(--line)}
+.pcli small{display:block;font-size:10.5px;color:var(--mut);font-weight:700;letter-spacing:.8px}
+.pcli b{font-size:19px;font-weight:900;word-break:break-word}.pcli .dt{text-align:right;font-size:13.5px;font-weight:700;flex:none}
+.pcores{display:flex;gap:5px;background:var(--bg);border-radius:14px;padding:4px;margin:12px 14px 6px}
+.pcores button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:11px;padding:10px 0;font:inherit;font-weight:800;font-size:13px;color:var(--mut);background:none;position:relative;white-space:nowrap}
+.pcores button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.povo{width:11px;height:14px;border-radius:50%/60% 60% 40% 40%;display:inline-block;border:1px solid rgba(0,0,0,.2);flex:none}
+.pcores i{position:absolute;top:-6px;right:4px;background:var(--N);color:#fff;border-radius:9px;font-style:normal;font-size:10.5px;padding:1px 6px;font-weight:800}
+.pcols,.plin{display:grid;grid-template-columns:.95fr 1.25fr .85fr .9fr;gap:4px;align-items:center;padding-left:16px;padding-right:16px}
+.pcols{padding-top:8px;padding-bottom:4px;font-size:9.5px;font-weight:800;letter-spacing:.7px;color:var(--mut)}
+.pcols span:nth-child(2){text-align:center}.pcols span:nth-child(3),.pcols span:nth-child(4){text-align:right}
+.plin{padding-top:10px;padding-bottom:10px;border-top:1px solid var(--line);position:relative}
+.plin.on{background:color-mix(in srgb,var(--gema) 10%,var(--card))}.plin.on:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:var(--gema)}
+.ptp b{display:block;font-size:15px;font-weight:900}.ptp small{font-size:10.5px;color:var(--tVerde);font-weight:600}.ptp small.pneg{color:var(--tVerm)}
+.pqtd{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:3px}
+.pqtd button{width:30px;height:30px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:18px;font-weight:700;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
+.plin.on .pqtd button.mais{background:var(--gema);color:var(--gemaInk);border-color:var(--gema)}
+.pqtd .pnum{flex:1;width:auto;border:0;background:none;font-size:17px;font-weight:900;border-radius:8px}.pqtd .pnum.v{color:var(--mut);font-weight:600}
+.pmeia{font-size:10px;color:var(--mut);text-align:center;margin-top:3px;font-weight:600}
+.ppreco{border:0;background:none;font:inherit;text-align:right;font-size:12px;color:var(--mut);line-height:1.5;font-weight:600;padding:2px 0;white-space:nowrap;width:100%}
+.ppreco u{text-decoration:none;border-bottom:1px dashed var(--mut)}.plin.on .ppreco{color:var(--ink)}
+.psub{text-align:right;font-weight:900;font-size:15px}.psub small{display:block;font-size:10.5px;font-weight:600;color:var(--mut);line-height:1.5;white-space:nowrap}
+.psem{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
+.psem b{font-size:10.5px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:2px 8px;color:var(--tVerm);font-weight:700}
+.ptotal{margin:4px 14px 0;border-top:1.5px dashed var(--line);padding:12px 2px 4px;display:flex;justify-content:space-between;align-items:center}
+.ptotal span{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--mut)}.ptotal b{font-size:26px;font-weight:900}
+.poutro{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:10px 14px 0;background:var(--bg)}
+.poutroBtn{display:block;width:calc(100% - 28px);margin:8px 14px 0;border:1.5px dashed var(--line);border-radius:12px;background:none;padding:10px;font:inherit;font-size:13px;color:var(--mut);font-weight:600}
+.plista{margin:12px 14px 0;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.7}
+.plista .r{display:flex;gap:6px}.plista .r span:nth-child(2){flex:1;border-bottom:1.5px dotted var(--line);margin-bottom:6px}.plista .r span:last-child{white-space:nowrap}
+.pass{display:flex;gap:12px;padding:20px 16px 16px}.pass div{flex:1;border-top:1px solid var(--mut);padding-top:5px;text-align:center;font-size:10.5px;color:var(--mut)}
+.pass b{display:block;color:var(--ink);font-size:13px}
 .fotoTag{display:inline-block;margin-top:5px;padding:3px 9px;border-radius:8px;font-size:13px;font-weight:800;background:var(--bg);border:1px solid var(--line)}
 .fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .fotos div{position:relative}
@@ -470,7 +473,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 57. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 58. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -1119,7 +1122,7 @@ function atualizaContas(c){ // muda os valores de cima sem redesenhar os campos 
   const a = $('#gAtalhos'); if(a) a.innerHTML = a.dataset.modo === 'cob' ? atalhosCob(c) : atalhosHtml(c);
   const rs = $('#gResumo'); if(rs) rs.innerHTML = resumoHtml(c);
   const g = $('#gAbas'); if(g) g.innerHTML = abasCliHtml(c);
-  const nh = $('#gNotaHoje'); if(nh) nh.textContent = notaHoje(c) ? brlC(notaHoje(c)) : '';
+  const nh = $('#gNotaHoje'); if(nh) nh.textContent = notaHoje(c) ? brl(notaHoje(c)) : 'R$ 0';
   atualizaFrase(c); desenhaTopo();
 }
 /* cliente novo: tela curta, só nome, pagamento, ovos e quanto pagou */
@@ -2223,35 +2226,40 @@ function pedidoHtml(c){
   const cor = corPed(c), its = itensDe(c), van = ovosVan(), temEst = van.length > 0, est = temEst ? contaEstoque() : {};
   const em = empresa(), dt = new Date(c.nota ? c.nota.em : Date.now());
   const conta = cat => its.filter(i => qtdNum(i.qtd) && chaveOvo(i.ovo).startsWith(cat + '|')).length;
+  const COR_OVO = {BRANCO: '#fbf8f0', VERMELHO: '#b8643a', CAIPIRA: '#d9a66b'};
+  const semEst = [];
   const linhas = CLASSES.map(([cl, nm]) => {
     const key = cor + '|' + cl, k = itemDaLinha(c, key, false), it = k >= 0 ? its[k] : null, q = it ? qtdNum(it.qtd) : null, r = est[key];
-    const livre = !temEst || (r && r.carr > 0) || it;
-    const rot = cl === 'PRIMEIRA' ? '1ª' : cl === 'SEGUNDINHA' ? '2ª' : nm.toUpperCase();
-    if(!livre) return `<tr class="psem"><td class="ptipo">${rot}<small>sem estoque</small></td><td>—</td><td>—</td><td></td></tr>`;
+    const rot = cl === 'PRIMEIRA' ? '1ª' : cl === 'SEGUNDINHA' ? '2ª' : nm;
+    if(!(!temEst || (r && r.carr > 0) || it)){ semEst.push(rot); return ''; }
     const p = it ? {cx: it.preco, meia: it.pm} : precoPadrao(c, key);
-    const pcx = num(p.cx), pme = num(p.meia) != null ? num(p.meia) : (pcx != null ? r2(pcx / 2) : null);
+    const pcx = num(p.cx), pme = num(p.meia) != null ? num(p.meia) : (pcx != null ? r2(pcx / 2) : null), meia = q && r2(q % 1) === 0.5;
     const info = r ? `<small class="${r.van <= 0 ? 'pneg' : ''}">na van ${fmtCx(r.van)} cx</small>` : '';
-    return `<tr class="${q ? 'pcom' : ''}"><td class="ptipo">${rot}${info}</td>
-      <td><div class="pqtd"><button data-pq="${key}" data-d="-1" aria-label="Uma caixa a menos de ${nm}">−</button><button class="pnum mao" data-pqn="${key}" aria-label="Digitar quantidade de ${nm}">${q ? fmtCx(q) : ''}</button><button data-pq="${key}" data-d="1" aria-label="Uma caixa a mais de ${nm}">+</button></div>${q && r2(q % 1) === 0.5 && q > 1 ? `<div class="pmeia">${fmtCx(Math.floor(q))} cx + ½ cx</div>` : ''}</td>
-      <td><button class="ppreco ${q ? 'mao' : ''}" data-pp="${key}" aria-label="Mudar preço de ${nm}">${pcx != null ? `cx ${brlC(pcx)}${q && r2(q % 1) === 0.5 ? `<br>½ cx ${brlC(pme)}` : ''}` : 'pôr preço'}</button></td>
-      <td class="psub">${it && q ? subtotalHtml(it) : ''}</td></tr>`;
+    let sub = '';
+    if(it && q){ const ps = partesItem(it); if(ps.length && !ps.some(x => x.p == null)) sub = (ps.length > 1 || ps[0].meia ? ps.map(x => `<small>${x.meia ? '½' : fmtCx(x.q)} × ${brlC(x.p)}</small>`).join('') : '') + brlC(valorItem(it)); }
+    return `<div class="plin ${q ? 'on' : ''}"><div class="ptp"><b>${rot}</b>${info}</div>
+      <div><div class="pqtd"><button data-pq="${key}" data-d="-1" aria-label="Uma caixa a menos de ${nm}">−</button><button class="pnum ${q ? '' : 'v'}" data-pqn="${key}" aria-label="Digitar quantidade de ${nm}">${q ? fmtCx(q) : '0'}</button><button class="mais" data-pq="${key}" data-d="1" aria-label="Uma caixa a mais de ${nm}">+</button></div>${meia && q > 1 ? `<div class="pmeia">${fmtCx(Math.floor(q))} cx + ½ cx</div>` : ''}</div>
+      <button class="ppreco" data-pp="${key}" aria-label="Mudar preço de ${nm}">${pcx != null ? `<u>cx ${brlC(pcx)}</u>${meia ? `<br><u>½ cx ${brlC(pme)}</u>` : ''}` : '<u>pôr preço</u>'}</button>
+      <div class="psub">${sub}</div></div>`;
   }).join('');
   const outros = its.map((it, k) => ({it, k})).filter(({it}) => !vazioIt(it) && chaveOvo(it.ovo).startsWith('OUTRO|'));
   const lista = its.filter(i => qtdNum(i.qtd)).flatMap(i => { const k = chaveOvo(i.ovo), nm = k.startsWith('OUTRO|') ? limpa(i.ovo) || 'sem tipo' : nomeOvo(k);
-    const ps = partesItem(i); return ps.length ? ps.map(x => `${esc(nm)} · ${x.meia ? '½ caixa' : fmtCx(x.q) + (x.q > 1 ? ' caixas' : ' caixa')} × ${x.p != null ? esc(brl(x.p)) : '?'} = ${x.p != null ? esc(brl(x.meia ? x.p : r2(x.q * x.p))) : '?'}`) : []; });
-  return `<div class="papel">
-    <div class="ptopo"><div><b>PEDIDO</b>${em.zap ? `<small>WhatsApp ${esc(em.zap)}</small>` : ''}</div><div class="pdir">${em.nome ? `<b>${esc(em.nome)}</b><br>` : ''}${em.pix ? 'Pix ' + esc(em.pix) + '<br>' : ''}${esc(em.pixNome || '')}</div></div>
-    <div class="pcampo" style="justify-content:flex-end">Data: <span style="flex:0 0 96px">${dt.toLocaleDateString('pt-BR')}</span></div>
-    <div class="pcampo">Nome: <span>${esc(c.nome)}</span></div>
-    <div class="pcores">${CATS.map(([cat, nm]) => { const n = conta(cat); return `<button data-pcor="${cat}" class="${cat === cor ? 'on' : ''}">${nm}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</div>
-    <table class="ptab"><tr><th>TIPOS DE OVOS</th><th>QUANTIDADE</th><th>P. UNITÁRIO</th><th>SUB. TOTAL</th></tr>${linhas}</table>
-    <div class="ptotal"><span>PREÇO TOTAL</span><span class="mao" id="gNotaHoje">${notaHoje(c) ? brlC(notaHoje(c)) : ''}</span></div>
+    return partesItem(i).map(x => `<div class="r"><span>${esc(nm)} · ${x.meia ? '½ caixa' : fmtCx(x.q) + (x.q > 1 ? ' caixas' : ' caixa')}${x.p != null ? ' × ' + esc(brlC(x.p)) : ''}</span><span></span><span>${x.p != null ? esc(brl(x.meia ? x.p : r2(x.q * x.p))) : '?'}</span></div>`); });
+  return `<div class="pnota">
+    <div class="pcab"><div><div class="t">PEDIDO</div><div class="n">${c.nota ? 'Nº ' + nNota(c.nota.n) : 'Nova nota'}</div></div><div class="d">${em.nome ? `<b>${esc(em.nome)}</b><br>` : ''}${em.pix ? 'Pix ' + esc(em.pix) + '<br>' : ''}${em.zap ? 'WhatsApp ' + esc(em.zap) : ''}</div></div>
+    <div class="pserr"></div>
+    <div class="pcli"><div><small>CLIENTE</small><b>${esc(c.nome)}</b></div><div class="dt"><small>DATA</small>${dt.toLocaleDateString('pt-BR')}</div></div>
+    <div class="pcores">${CATS.map(([cat, nm]) => { const n = conta(cat); return `<button data-pcor="${cat}" class="${cat === cor ? 'on' : ''}"><span class="povo" style="background:${COR_OVO[cat]}"></span>${nm}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</div>
+    <div class="pcols"><span>TIPO</span><span>QUANTIDADE</span><span>PREÇO</span><span>SUBTOTAL</span></div>
+    ${linhas}
+    ${semEst.length ? `<div class="psem">Sem estoque na van: ${semEst.map(x => `<b>${x}</b>`).join('')}</div>` : ''}
+    <div class="ptotal"><span>PREÇO TOTAL</span><b id="gNotaHoje">${notaHoje(c) ? esc(brl(notaHoje(c))) : 'R$ 0'}</b></div>
     ${outros.map(({it, k}) => `<div class="poutro"><div class="itop"><b>${esc(limpa(it.ovo) || 'Sem tipo')}</b><button class="mini" data-rmitem="${k}">Tirar</button></div>
       <div class="g2"><div><label class="lbl" for="q${k}">Caixas</label><input class="campo" id="q${k}" data-it="${k}" data-fi="qtd" inputmode="decimal" value="${esc(it.qtd)}" placeholder="0"></div>
       <div><label class="lbl" for="p${k}">Preço da caixa</label><input class="campo" id="p${k}" data-it="${k}" data-fi="preco" inputmode="decimal" value="${esc(it.preco)}" placeholder="0"></div></div></div>`).join('')}
     <button class="poutroBtn" data-acao="outrotipo">+ Outro tipo (fora da tabela)</button>
-    ${lista.length ? `<div class="plista"><b>No pedido:</b><br>${lista.join('<br>')}<br><b>Total: ${esc(brl(notaHoje(c)))}</b></div>` : ''}
-    <div class="pass"><div>Vendedor<br><b>${esc(em.entregador || '—')}</b></div><div>Comprador<br><span>${c.assinou ? '✓ assinou na aba Nota' : 'assina na aba Nota'}</span></div></div>
+    ${lista.length ? `<div class="plista"><b>No pedido</b>${lista.join('')}<div class="r" style="font-weight:900"><span>Total</span><span></span><span>${esc(brl(notaHoje(c)))}</span></div></div>` : ''}
+    <div class="pass"><div>Vendedor<b>${esc(em.entregador || '—')}</b></div><div>Comprador<b style="font-weight:600;color:var(--mut)">${c.assinou ? '✓ assinou' : 'assina na aba Nota'}</b></div></div>
   </div>
   ${temEst ? '' : '<p class="nota" style="margin:6px 2px 0">Sem estoque lançado: todas as linhas estão liberadas.</p>'}`;
 }
@@ -2592,7 +2600,7 @@ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persis
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && E && clientes().length){ try{ localStorage.setItem(CHAVE, JSON.stringify(E)); }catch(e){} } });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '57';
+const VERSAO = '58';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
