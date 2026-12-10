@@ -254,6 +254,29 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
 .assBox canvas{display:block;width:100%;height:160px;background:#fff;border-radius:12px;touch-action:none;border:1px solid var(--line)}
 .assBox button{position:absolute;top:8px;right:8px}
 .assBox small{position:absolute;left:12px;bottom:8px;color:#999;font-size:12px;pointer-events:none}
+.locBox{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+.irTopo{border:0;background:var(--gema);color:var(--gemaInk);font:inherit;font-weight:800;font-size:14px;border-radius:20px;padding:8px 12px;margin-right:8px}
+.pinTag{font-size:13px;margin-left:4px}
+#mapaTela{display:none;position:fixed;inset:0;z-index:60;background:var(--card);flex-direction:column;padding-top:env(safe-area-inset-top)}
+#mapaTela.on{display:flex}
+.mpTopo{display:flex;align-items:center;gap:10px;padding:10px 12px}.mpTopo b{font-size:18px}.mpTopo .x{margin-left:auto}
+#mpArea{position:relative;flex:1;overflow:hidden;background:#dfe6d8;touch-action:none;user-select:none;-webkit-user-select:none}
+#mpTiles,#mpPins{position:absolute;inset:0}
+#mpTiles img{position:absolute;width:256px;height:256px;pointer-events:none}
+.mpPin{position:absolute;width:28px;height:28px;margin:-28px 0 0 -14px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);padding:0}
+.mpPin i{display:block;transform:rotate(45deg);color:#fff;font-size:11px;font-weight:800;font-style:normal;line-height:24px;text-align:center}
+.mpPin.sel{width:36px;height:36px;margin:-36px 0 0 -18px;z-index:2}.mpPin.sel i{line-height:32px;font-size:13px}
+.mpEu{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#1e88e5;border:3px solid #fff;box-shadow:0 0 0 7px rgba(30,136,229,.25)}
+.mpZoom{position:absolute;right:10px;top:10px;display:grid;gap:6px;z-index:3}
+.mpZoom button{width:44px;height:44px;border-radius:12px;border:0;background:#fff;color:#222;font-size:22px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.mpCred{position:absolute;left:6px;top:6px;font-size:10px;color:#555;background:rgba(255,255,255,.7);padding:1px 5px;border-radius:4px}
+#mpCard{position:absolute;left:10px;right:10px;bottom:10px;z-index:3}
+.mpCardIn{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#mpLista{flex:1;overflow:auto;padding:4px 14px 14px}
+.mpLin{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mpNome{border:0;background:none;text-align:left;font:inherit;color:var(--ink);padding:0}
+.mpLeg{display:flex;flex-wrap:wrap;gap:10px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));font-size:12px}
+.mpLeg span{display:flex;align-items:center;gap:4px}.mpLeg b{width:11px;height:11px;border-radius:50%;display:inline-block}
 .fotoTag{display:inline-block;margin-top:5px;padding:3px 9px;border-radius:8px;font-size:13px;font-weight:800;background:var(--bg);border:1px solid var(--line)}
 .fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .fotos div{position:relative}
@@ -412,7 +435,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 52. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 53. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -907,7 +930,7 @@ function miniHtml(c){
 function desenhaVisao(){
   const el = $('#visao'); if(!el) return;
   if(!clientes().length){ el.innerHTML = ''; return; }
-  el.innerHTML = `<button data-v="mini" class="${mini ? 'on' : ''}">${mini ? '☰ Voltar à lista' : '▦ Ver rota inteira'}</button>${mini ? '' : '<button data-v="fechar">▸ Fechar locais</button><button data-v="abrir">▾ Abrir locais</button>'}`;
+  el.innerHTML = `<button data-v="mini" class="${mini ? 'on' : ''}">${mini ? '☰ Voltar à lista' : '▦ Ver rota inteira'}</button>${mini ? '' : '<button data-v="mapa">🗺 Mapa</button><button data-v="fechar">▸ Fechar locais</button><button data-v="abrir">▾ Abrir locais</button>'}`;
 }
 function locais(){ return E.linhas.filter(l => l.tipo === 'bairro').map(l => l.nome || ''); }
 function irPara(id, loc){ // sai da visão geral e mostra o cliente (ou o local) na lista
@@ -933,7 +956,7 @@ function cartao(c){
   const bw = rap.length >= 5 ? 64 : rap.length === 4 ? 76 : 92;
   return `<div class="linhaCli"${rap.length ? ` style="--ad:${rap.length * bw}px;--bw:${bw}px"` : ''}>${dir}<button class="cli ${c.marca && !c.fora ? 'marc' : ''} ${c.fora?'fora':''} ${c.st && !c.fora ? 'st' + esc(c.st) : ''} ${!trava && !c.fora ? 'cliVazio' : ''}" data-id="${esc(c.id)}">
     <span class="badge ${esc(c.st)}">${esc(c.st || '?')}</span>
-    <span><span class="nm">${esc(c.nome)}</span><br><span class="det">${esc(det || 'sem pedido')}${c.obs2 ? ' · ' + esc(c.obs2) : ''}</span>${c.recado ? `<br><span class="recado ${/s[oó] deixar se pagar/i.test(c.recado) ? 'forte' : ''}">📌 ${esc(c.recado)}</span>` : ''}${c.marca && !c.fora ? '<br><span class="marcTag">📍 Marcado</span>' : ''}${c.fotos ? `<br><span class="fotoTag">📷 ${c.fotos > 1 ? c.fotos + ' fotos' : 'Foto'} da entrega</span>` : ''}${pendente(c) ? `<br><span class="resto">📦 Falta deixar: ${esc(c.faltaDeixar)}</span>` : ''}</span>
+    <span><span class="nm">${esc(c.nome)}</span>${locDe(c) ? '<span class="pinTag" aria-label="tem local">📍</span>' : ''}<br><span class="det">${esc(det || 'sem pedido')}${c.obs2 ? ' · ' + esc(c.obs2) : ''}</span>${c.recado ? `<br><span class="recado ${/s[oó] deixar se pagar/i.test(c.recado) ? 'forte' : ''}">📌 ${esc(c.recado)}</span>` : ''}${c.marca && !c.fora ? '<br><span class="marcTag">📍 Marcado</span>' : ''}${c.fotos ? `<br><span class="fotoTag">📷 ${c.fotos > 1 ? c.fotos + ' fotos' : 'Foto'} da entrega</span>` : ''}${pendente(c) ? `<br><span class="resto">📦 Falta deixar: ${esc(c.faltaDeixar)}</span>` : ''}</span>
     <span class="val">${val}</span></button><button class="xcli ${trava ? 'trava' : ''}" data-x="${esc(c.id)}" aria-label="Tirar ${esc(c.nome)} da planilha">×</button></div>`;
 }
 
@@ -1117,6 +1140,7 @@ function desenhaGaveta(){
     <input class="campo" id="gObs1" data-campo="obs1" value="${esc(c.obs1)}" placeholder="Ex.: dono só chega depois das 10h">
     <button class="opcCli ${c.marca ? 'on' : ''}" data-acao="marca"><span>📍 Marcar para voltar</span><span class="tog"></span></button>
     <button class="opcCli fo ${c.fora ? 'on' : ''}" data-acao="fora"><span>🚫 Não passei aqui hoje</span><span class="tog"></span></button>
+    ${locHtml(c)}
     <button class="opcCli" data-acao="trocalocal"><span>🔀 Trocar de local<br><small class="nota">Agora está em: ${esc(bairroDe(c.id) || 'sem local')}</small></span><span style="font-size:22px">›</span></button>
     <span class="lbl" style="font-size:15px;margin-top:16px">📷 Foto da entrega</span>
     <p class="nota" style="margin:0">Para quando deixar a caixa na porta. A foto vai junto no PDF do patrão.</p>
@@ -1140,7 +1164,7 @@ function desenhaGaveta(){
     </details>`;
   $('#gavIn').innerHTML = `
     <div class="alca"></div>
-    <div class="gav-top"><div><div class="bai">${esc(bairroDe(c.id))}</div><h3 id="gNome">${esc(c.nome)}</h3></div><button class="x" data-acao="fechar" aria-label="Fechar">×</button></div>
+    <div class="gav-top"><div><div class="bai">${esc(bairroDe(c.id))}</div><h3 id="gNome">${esc(c.nome)}</h3></div><div style="display:flex;align-items:center">${locDe(c) ? '<button class="irTopo" data-acao="irloc">🧭 Ir</button>' : ''}<button class="x" data-acao="fechar" aria-label="Fechar">×</button></div></div>
     ${recado}
     <div class="abasCli" id="gAbas">${abasCliHtml(c)}</div>
     ${corpo}
@@ -1726,9 +1750,11 @@ function perguntar(texto, sim, depois){
 /* ---------- nota digital do cliente ---------- */
 const CHAVE_CAD = 'rotaOvos.cadastro', CHAVE_EMP = 'rotaOvos.empresa', CHAVE_NN = 'rotaOvos.notaN';
 const nomeCad = n => limpa(n).toUpperCase();
-function cadastro(){ try{ return JSON.parse(localStorage.getItem(CHAVE_CAD)) || {}; }catch(e){ return {}; } }
+let _cad = null;
+function cadastro(){ if(_cad) return _cad; try{ _cad = JSON.parse(localStorage.getItem(CHAVE_CAD)) || {}; }catch(e){ _cad = {}; } return _cad; }
+function guardaCad(cd){ _cad = cd; try{ localStorage.setItem(CHAVE_CAD, JSON.stringify(cd)); }catch(e){ aviso('A memória do celular está cheia. Não deu para guardar no cadastro.'); } }
 function zapDe(c){ return (cadastro()[nomeCad(c.nome)] || {}).zap || ''; }
-function poeZap(c, v){ const cd = cadastro(), k = nomeCad(c.nome); cd[k] = Object.assign(cd[k] || {}, {zap: limpa(v)}); if(!limpa(v)) delete cd[k]; try{ localStorage.setItem(CHAVE_CAD, JSON.stringify(cd)); }catch(e){} }
+function poeZap(c, v){ const cd = cadastro(), k = nomeCad(c.nome); cd[k] = cd[k] || {}; if(limpa(v)) cd[k].zap = limpa(v); else delete cd[k].zap; if(!Object.keys(cd[k]).length) delete cd[k]; guardaCad(cd); }
 function empresa(){ let e = {}; try{ e = JSON.parse(localStorage.getItem(CHAVE_EMP)) || {}; }catch(x){} return Object.assign({nome: '', zap: '', pix: '', pixNome: '', entregador: ''}, e); }
 function desenhaEmp(){ const e = empresa(); document.querySelectorAll('[data-emp]').forEach(i => { if(document.activeElement !== i) i.value = e[i.dataset.emp] || ''; }); }
 $('#empBox').addEventListener('input', e => { const i = e.target.closest('[data-emp]'); if(!i) return; const em = empresa(); em[i.dataset.emp] = i.value; try{ localStorage.setItem(CHAVE_EMP, JSON.stringify(em)); }catch(x){} });
@@ -1954,6 +1980,176 @@ async function arquivosRota(){ // espelho da rota + fotos + notas + planilha
   fs.push(await arquivoXlsx()); return fs;
 }
 
+/* ---------- localização dos clientes e mapa ---------- */
+const CHAVE_MAPAPP = 'rotaOvos.mapaApp';
+const locDe = c => { const l = (cadastro()[nomeCad(c.nome)] || {}).loc; return l && isFinite(l.lat) && isFinite(l.lng) ? l : null; };
+function poeLoc(c, loc){ const cd = cadastro(), k = nomeCad(c.nome); cd[k] = cd[k] || {}; if(loc) cd[k].loc = loc; else delete cd[k].loc; if(!Object.keys(cd[k]).length) delete cd[k]; guardaCad(cd); }
+function distM(a, b){ const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lng - a.lng); const h = Math.sin(dLa/2)**2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo/2)**2; return 2 * R * Math.asin(Math.sqrt(h)); }
+const distTxt = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+function locHtml(c){
+  const l = locDe(c), app = localStorage.getItem(CHAVE_MAPAPP);
+  const nomeApp = {google: 'Google Maps', waze: 'Waze', apple: 'Mapas do iPhone'}[app];
+  if(!l) return `<div class="locBox"><b>📍 Localização do cliente</b><br><span class="nota">Ainda não marcada</span>
+    <button class="btn" data-acao="marcaloc" style="margin-top:8px">📍 Marcar aqui (estou na frente dele)</button>
+    <p class="nota" style="margin:6px 0 0">Fique bem na porta do cliente antes de tocar.</p></div>`;
+  const d = new Date(l.em);
+  return `<div class="locBox"><b>📍 Localização do cliente</b><br><span class="nota">✓ Marcada em ${d.toLocaleDateString('pt-BR')}${l.acc ? ' · precisão de uns ' + Math.round(l.acc) + ' metros' : ''}</span>
+    <button class="btn bverde" data-acao="irloc" style="margin-top:8px">🧭 Ir até o cliente</button>
+    <button class="btn sec" data-acao="marcaloc">🔄 Marcar de novo aqui</button>
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="mini" data-acao="trocaapp">${nomeApp ? 'Abre no ' + nomeApp + ' · trocar' : 'Escolher o app do mapa'}</button><button class="mini" data-acao="apagaloc">Apagar localização</button></div></div>`;
+}
+function marcaLoc(c){
+  if(!navigator.geolocation) return aviso('Este celular não deixou usar a localização.');
+  aviso('📡 Pegando o GPS… fique parado na porta do cliente.');
+  navigator.geolocation.getCurrentPosition(p => {
+    const acc = p.coords.accuracy || 0;
+    poeLoc(c, {lat: p.coords.latitude, lng: p.coords.longitude, acc, em: Date.now()});
+    if(aberto === c.id) desenhaGaveta(); desenhaLista();
+    aviso(acc > 60 ? `📍 Local guardado, mas a precisão está fraca (${Math.round(acc)} m). Se puder, vá para céu aberto e toque em "Marcar de novo".` : `📍 Local de ${c.nome} guardado.`);
+  }, er => aviso(er && er.code === 1 ? 'O iPhone não deixou usar a localização. Vá em Ajustes → Privacidade → Serviços de Localização e permita.' : 'Não consegui pegar o GPS. Tente de novo em céu aberto.'),
+  {enableHighAccuracy: true, timeout: 25000, maximumAge: 0});
+}
+function urlMapa(app, l){
+  const p = l.lat.toFixed(6) + ',' + l.lng.toFixed(6);
+  return app === 'waze' ? `https://waze.com/ul?ll=${p}&navigate=yes` : app === 'apple' ? `https://maps.apple.com/?daddr=${p}&dirflg=d` : `https://www.google.com/maps/dir/?api=1&destination=${p}&travelmode=driving`;
+}
+function irAte(c, trocar){
+  const l = locDe(c); if(!l && !trocar) return aviso('Este cliente ainda não tem local marcado.');
+  const app = localStorage.getItem(CHAVE_MAPAPP);
+  if(app && !trocar){ window.open(urlMapa(app, l), '_blank'); return; }
+  $('#confIn').innerHTML = `<div class="alca"></div><h3 style="margin:4px 0 4px">${trocar ? 'Qual app de mapa usar?' : 'Ir até ' + esc(c.nome) + ' com:'}</h3>
+    <p class="nota" style="margin:0 0 8px">O app fica guardado. Da próxima vez já abre direto nele.</p>
+    ${[['google', 'Google Maps'], ['waze', 'Waze'], ['apple', 'Mapas do iPhone']].map(([k, t]) => `<button class="btn ${app === k ? '' : 'sec'}" data-mapp="${k}">${t}</button>`).join('')}
+    <button class="btn sec" id="cNao">Cancelar</button>`;
+  $('#fundo2').classList.add('on'); $('#conf').classList.add('on');
+  const sai = () => { $('#fundo2').classList.remove('on'); $('#conf').classList.remove('on'); };
+  $('#cNao').onclick = sai; $('#fundo2').onclick = sai;
+  $('#confIn').querySelectorAll('[data-mapp]').forEach(b => b.onclick = () => {
+    try{ localStorage.setItem(CHAVE_MAPAPP, b.dataset.mapp); }catch(e){}
+    sai(); if(l && !trocar) window.open(urlMapa(b.dataset.mapp, l), '_blank'); if(aberto) desenhaGaveta();
+  });
+}
+
+/* mapa: desenhado pelo próprio app (as ruas vêm do OpenStreetMap quando tem internet) */
+const MP = {z: 14, cx: 0, cy: 0, filtro: 'todos', sel: null, eu: null, watch: null, modo: 'mapa'};
+const lon2x = (lng, z) => (lng + 180) / 360 * 256 * 2**z;
+const lat2y = (lat, z) => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2**z; };
+const x2lon = (x, z) => x / (256 * 2**z) * 360 - 180;
+const y2lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / (256 * 2**z); return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
+const COR_PIN = {S: '#2fb35a', N: '#e5483a', P: '#e0b000', F: '#3d8fe0', A: '#8f6ae0'};
+function pinsMapa(){
+  const cs = clientes(), r = [];
+  cs.forEach((c, i) => { if(c.fora) return; const l = locDe(c); if(!l) return;
+    if(MP.filtro === 'falta' && c.st) return; if(MP.filtro === 'marc' && !c.marca) return;
+    r.push({c, l, n: i + 1, cor: c.marca ? '#d6338a' : (COR_PIN[c.st] || '#8a8a8a')}); });
+  return r;
+}
+function abreMapa(){
+  let el = $('#mapaTela');
+  if(!el){ el = document.createElement('div'); el.id = 'mapaTela'; document.body.appendChild(el); }
+  MP.sel = null; MP.modo = 'mapa'; el.classList.add('on'); document.body.style.overflow = 'hidden';
+  el.innerHTML = `<div class="mpTopo"><b>🗺 Mapa da rota</b><span id="mpConta" class="nota"></span><button class="x" id="mpFecha" aria-label="Fechar mapa">×</button></div>
+    <div class="chips" id="mpFiltro" style="padding:0 12px 8px">${[['todos', 'Todos'], ['falta', 'Faltam'], ['marc', '📍 Marcados']].map(([k, t]) => `<button data-mf="${k}" class="${MP.filtro === k ? 'on' : ''}">${t}</button>`).join('')}<button data-mf="perto" class="mpPerto">📍 Mais perto de mim</button></div>
+    <div id="mpArea"><div id="mpTiles"></div><div id="mpPins"></div>
+      <div class="mpZoom"><button data-z="1" aria-label="Aproximar">+</button><button data-z="-1" aria-label="Afastar">−</button><button data-z="eu" aria-label="Onde estou">◎</button></div>
+      <div class="mpCred">© OpenStreetMap</div><div id="mpCard"></div></div>
+    <div id="mpLista" hidden></div>
+    <div class="mpLeg"><span><b style="background:#8a8a8a"></b>falta passar</span><span><b style="background:#2fb35a"></b>pagou</span><span><b style="background:#e5483a"></b>não pagou</span><span><b style="background:#e0b000"></b>por conta</span><span><b style="background:#d6338a"></b>marcado</span></div>`;
+  $('#mpFecha').onclick = fechaMapa;
+  $('#mpFiltro').onclick = e => { const b = e.target.closest('[data-mf]'); if(!b) return;
+    if(b.dataset.mf === 'perto'){ MP.modo = MP.modo === 'perto' ? 'mapa' : 'perto'; }
+    else { MP.filtro = b.dataset.mf; MP.modo = 'mapa'; MP.sel = null; }
+    $('#mpFiltro').querySelectorAll('[data-mf]').forEach(x => x.classList.toggle('on', x.dataset.mf === (MP.modo === 'perto' ? 'perto' : MP.filtro)));
+    desenhaMapaTudo(); };
+  el.querySelector('.mpZoom').onclick = e => { const b = e.target.closest('[data-z]'); if(!b) return;
+    if(b.dataset.z === 'eu'){ if(MP.eu){ MP.cx = lon2x(MP.eu.lng, MP.z); MP.cy = lat2y(MP.eu.lat, MP.z); desenhaMapa(); } else aviso('Ainda procurando a sua posição…'); return; }
+    zoomMapa(+b.dataset.z); };
+  enquadra(); ligaGestos($('#mpArea')); desenhaMapaTudo();
+  if(navigator.geolocation) MP.watch = navigator.geolocation.watchPosition(p => { MP.eu = {lat: p.coords.latitude, lng: p.coords.longitude}; desenhaMapaTudo(); }, () => {}, {enableHighAccuracy: true, maximumAge: 15000, timeout: 30000});
+}
+function fechaMapa(){ const el = $('#mapaTela'); if(el){ el.classList.remove('on'); el.innerHTML = ''; } document.body.style.overflow = ''; if(MP.watch != null && navigator.geolocation) navigator.geolocation.clearWatch(MP.watch); MP.watch = null; }
+function enquadra(){
+  const ps = pinsMapa().map(p => p.l), a = $('#mpArea'), W = a.clientWidth || 360, H = a.clientHeight || 500;
+  if(!ps.length){ const b = MP.eu || {lat: -1.4558, lng: -48.4902}; MP.z = 13; MP.cx = lon2x(b.lng, 13); MP.cy = lat2y(b.lat, 13); return; }
+  let z = 17; for(; z > 3; z--){ const xs = ps.map(p => lon2x(p.lng, z)), ys = ps.map(p => lat2y(p.lat, z)); if(Math.max(...xs) - Math.min(...xs) < W - 80 && Math.max(...ys) - Math.min(...ys) < H - 140) break; }
+  const xs = ps.map(p => lon2x(p.lng, z)), ys = ps.map(p => lat2y(p.lat, z));
+  MP.z = z; MP.cx = (Math.max(...xs) + Math.min(...xs)) / 2; MP.cy = (Math.max(...ys) + Math.min(...ys)) / 2 + 30;
+}
+function zoomMapa(d, px, py){
+  const a = $('#mpArea'), W = a.clientWidth, H = a.clientHeight; px = px == null ? W/2 : px; py = py == null ? H/2 : py;
+  const nz = Math.max(3, Math.min(19, MP.z + d)); if(nz === MP.z) return;
+  const wx = MP.cx - W/2 + px, wy = MP.cy - H/2 + py, k = 2 ** (nz - MP.z);
+  MP.cx = wx * k - px + W/2; MP.cy = wy * k - py + H/2; MP.z = nz; desenhaMapa();
+}
+function desenhaMapaTudo(){
+  const ps = pinsMapa(), tot = clientes().filter(c => !c.fora).length, com = clientes().filter(c => !c.fora && locDe(c)).length;
+  $('#mpConta') && ($('#mpConta').textContent = `${com} de ${tot} com local`);
+  const lista = $('#mpLista'), area = $('#mpArea'); if(!lista) return;
+  lista.hidden = MP.modo !== 'perto'; area.style.display = MP.modo === 'perto' ? 'none' : '';
+  if(MP.modo === 'perto') return desenhaPerto();
+  desenhaMapa(ps);
+}
+function desenhaMapa(ps){
+  const a = $('#mpArea'); if(!a) return; ps = ps || pinsMapa();
+  const W = a.clientWidth, H = a.clientHeight, z = MP.z, n = 2 ** z, x0 = MP.cx - W/2, y0 = MP.cy - H/2;
+  let t = ''; for(let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + W) / 256); tx++) for(let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + H) / 256); ty++){
+    if(ty < 0 || ty >= n) continue; const xx = ((tx % n) + n) % n;
+    t += `<img src="https://tile.openstreetmap.org/${z}/${xx}/${ty}.png" style="left:${Math.round(tx*256 - x0)}px;top:${Math.round(ty*256 - y0)}px" alt="" onerror="this.style.visibility='hidden'">`; }
+  $('#mpTiles').innerHTML = t; $('#mpTiles').style.transform = '';
+  let p = ps.map(q => { const x = lon2x(q.l.lng, z) - x0, y = lat2y(q.l.lat, z) - y0; if(x < -30 || y < -30 || x > W + 30 || y > H + 30) return '';
+    const sel = MP.sel === q.c.id; return `<button class="mpPin ${sel ? 'sel' : ''}" data-pin="${esc(q.c.id)}" style="left:${x}px;top:${y}px;background:${q.cor}"><i>${q.n}</i></button>`; }).join('');
+  if(MP.eu){ const x = lon2x(MP.eu.lng, z) - x0, y = lat2y(MP.eu.lat, z) - y0; p += `<span class="mpEu" style="left:${x}px;top:${y}px"></span>`; }
+  $('#mpPins').innerHTML = p; $('#mpPins').style.transform = '';
+  desenhaCard();
+}
+function desenhaCard(){
+  const el = $('#mpCard'); if(!el) return; const c = MP.sel && clientes().find(x => x.id === MP.sel);
+  if(!c){ el.innerHTML = ''; return; }
+  const l = locDe(c), fica = ficaDevendo(c), d = MP.eu && l ? ' · a ' + distTxt(distM(MP.eu, l)) + ' de você' : '';
+  const val = c.st ? (num(c.pg) ? 'Recebeu ' + brl(num(c.pg)) : 'Não pagou') : (num(c.cob) ? 'Cobrar ' + brl(num(c.cob)) : 'Sem cobrança');
+  el.innerHTML = `<div class="mpCardIn"><b>${clientes().indexOf(c) + 1} · ${esc(c.nome)}</b> · ${esc(bairroDe(c.id))}<br><span class="nota">${esc(val)}${fica && c.st ? ' · deve ' + esc(brl(fica)) : ''}${d}</span>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec" data-mpa="abrir" style="margin:0;flex:1">Abrir cliente</button><button class="btn bverde" data-mpa="ir" style="margin:0;flex:1">🧭 Ir até ele</button></div></div>`;
+}
+function desenhaPerto(){
+  const el = $('#mpLista');
+  if(!MP.eu){ el.innerHTML = '<p class="nota" style="padding:16px">📡 Procurando a sua posição no GPS… Se demorar, vá para céu aberto.</p>'; return; }
+  const cs = clientes().filter(c => !c.fora && !c.st && locDe(c)).map(c => ({c, d: distM(MP.eu, locDe(c))})).sort((a, b) => a.d - b.d);
+  const sem = clientes().filter(c => !c.fora && !c.st && !locDe(c)).length;
+  el.innerHTML = (cs.length ? `<button class="btn" data-mpir="${esc(cs[0].c.id)}" style="margin:0 0 10px">🧭 Ir para o próximo mais perto: ${esc(cs[0].c.nome)}</button>` : '<p class="nota">Nenhum cliente que falta tem local marcado.</p>')
+    + cs.map(({c, d}) => `<div class="mpLin"><button class="mpNome" data-mpab="${esc(c.id)}"><b>${esc(c.nome)}</b><br><span class="nota">${esc(bairroDe(c.id))}</span></button><span>${distTxt(d)}</span><button class="mini" data-mpir="${esc(c.id)}">Ir</button></div>`).join('')
+    + (sem ? `<p class="nota" style="margin-top:10px">${sem} cliente${sem > 1 ? 's' : ''} que falta${sem > 1 ? 'm ainda não têm' : ' ainda não tem'} local marcado.</p>` : '');
+}
+function ligaGestos(a){
+  const pts = new Map(); let ini = null;
+  a.addEventListener('pointerdown', e => { if(e.target.closest('.mpZoom, #mpCard')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); try{ a.setPointerCapture(e.pointerId); }catch(x){}
+    ini = {cx: MP.cx, cy: MP.cy, pts: new Map(pts), mov: false, t: Date.now(), alvo: e.target.closest('[data-pin]')}; });
+  a.addEventListener('pointermove', e => { if(!pts.has(e.pointerId) || !ini) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    const ks = [...pts.keys()];
+    if(ks.length === 1){ const p0 = ini.pts.get(ks[0]) || [e.clientX, e.clientY], dx = e.clientX - p0[0], dy = e.clientY - p0[1];
+      if(Math.abs(dx) + Math.abs(dy) > 6) ini.mov = true; if(!ini.mov) return;
+      $('#mpTiles').style.transform = $('#mpPins').style.transform = `translate(${dx}px,${dy}px)`; ini.dx = dx; ini.dy = dy; }
+    else if(ks.length === 2 && ini.pts.size >= 2){ const [a0, b0] = [...ini.pts.values()], [a1, b1] = ks.map(k => pts.get(k));
+      const k = Math.hypot(a1[0]-b1[0], a1[1]-b1[1]) / Math.max(1, Math.hypot(a0[0]-b0[0], a0[1]-b0[1])); ini.mov = true; ini.esc = k;
+      const r = a.getBoundingClientRect(); ini.px = (a0[0]+b0[0])/2 - r.left; ini.py = (a0[1]+b0[1])/2 - r.top;
+      $('#mpTiles').style.transformOrigin = $('#mpPins').style.transformOrigin = `${ini.px}px ${ini.py}px`;
+      $('#mpTiles').style.transform = $('#mpPins').style.transform = `scale(${k})`; } });
+  const fim = e => { if(!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if(pts.size || !ini) return;
+    const g = ini; ini = null;
+    if(g.esc){ const d = Math.round(Math.log2(g.esc)); $('#mpTiles').style.transform = $('#mpPins').style.transform = ''; if(d) zoomMapa(d, g.px, g.py); else desenhaMapa(); return; }
+    if(g.mov){ MP.cx = g.cx - (g.dx || 0); MP.cy = g.cy - (g.dy || 0); desenhaMapa(); return; }
+    if(g.alvo){ MP.sel = MP.sel === g.alvo.dataset.pin ? null : g.alvo.dataset.pin; desenhaMapa(); return; }
+    if(MP.sel){ MP.sel = null; desenhaCard(); desenhaMapa(); } };
+  a.addEventListener('pointerup', fim); a.addEventListener('pointercancel', fim);
+  a.addEventListener('dblclick', e => { const r = a.getBoundingClientRect(); zoomMapa(1, e.clientX - r.left, e.clientY - r.top); });
+}
+document.addEventListener('click', e => {
+  if(!e.target.closest('#mapaTela')) return;
+  const b = e.target.closest('[data-mpa], [data-mpir], [data-mpab]'); if(!b) return;
+  const id = b.dataset.mpir || b.dataset.mpab || MP.sel, c = clientes().find(x => x.id === id); if(!c) return;
+  if(b.dataset.mpa === 'ir' || b.dataset.mpir) irAte(c);
+  else { fechaMapa(); abrir(c.id); }
+});
+
 /* ---------- trocar o cliente de local (o patrão mandou no lugar errado) ---------- */
 function mudaLocal(id, alvo){ // tira a linha do cliente e põe no fim do local escolhido
   const L = E.linhas, i = L.findIndex(l => l.id === id); if(i < 0 || !alvo) return;
@@ -2061,6 +2257,7 @@ ativaArrastar($('#lista'));
 $('#visao').addEventListener('click', e => {
   const b = e.target.closest('[data-v]'); if(!b) return;
   if(b.dataset.v === 'mini'){ mini = !mini; if(mini){ filtro = 'todos'; $('#busca').value = ''; desenhaFiltros(); } desenhaVisao(); desenhaLista(); window.scrollTo(0, 0); }
+  if(b.dataset.v === 'mapa'){ abreMapa(); return; }
   if(b.dataset.v === 'fechar'){ FECH = new Set(locais()); salvaFech(); desenhaLista(); window.scrollTo(0, 0); }
   if(b.dataset.v === 'abrir'){ FECH.clear(); salvaFech(); desenhaLista(); }
   arrumaBarra();
@@ -2154,6 +2351,10 @@ $('#gavIn').addEventListener('click', e => {
   else if(k==='fora'){ c.fora = !c.fora; salvar(); desenhaGaveta(); }
   else if(k==='trocalocal'){ escolheLocal(c); }
   else if(k==='vernota'){ verNota(c); }
+  else if(k==='marcaloc'){ marcaLoc(c); }
+  else if(k==='irloc'){ irAte(c); }
+  else if(k==='trocaapp'){ irAte(c, true); }
+  else if(k==='apagaloc'){ perguntar('Apagar a localização de ' + c.nome + '?', 'Apagar', () => { poeLoc(c, null); desenhaGaveta(); desenhaLista(); }); }
   else if(k==='limpaass'){ limpaAss(c); }
   else if(k==='marca'){ c.marca = !c.marca; salvar(); desenhaGaveta(); }
   else if(k==='deposita'){ c.deposita = !c.deposita; aplica(c); salvar(); atualizaFrase(c); }
@@ -2245,7 +2446,7 @@ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persis
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && E && clientes().length){ try{ localStorage.setItem(CHAVE, JSON.stringify(E)); }catch(e){} } });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '52';
+const VERSAO = '53';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
