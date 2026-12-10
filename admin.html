@@ -210,8 +210,8 @@ nav.abas svg{width:44px;height:28px;padding:3px 10px;border-radius:99px}
 .estLin .van{margin-left:auto;font-size:15px;font-weight:800;color:var(--ink)}
 .estLin .van.neg{color:var(--tVerm,#E5483A)}
 .estLin.vazioE .en{color:var(--mut)}
-.abasCli{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;margin:10px 0 4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;position:sticky;top:0;z-index:2}
-.abasCli button{border:0;background:none;border-radius:10px;padding:8px 1px;font:inherit;font-size:12.5px;font-weight:800;color:var(--mut);line-height:1.15}
+.abasCli{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;margin:10px 0 4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;position:sticky;top:0;z-index:2}
+.abasCli button{border:0;background:none;border-radius:10px;padding:8px 1px;font:inherit;font-size:11.5px;font-weight:800;color:var(--mut);line-height:1.15}
 .abasCli button small{display:block;font-size:11px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .abasCli button.on{background:var(--gema);color:var(--gemaInk)}
 .passo{display:flex;align-items:center;gap:8px;margin-top:10px}
@@ -250,6 +250,10 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
 .acoesDir .rU{background:#6B6253;color:#fff}.acoesDir .rM{background:#D6338A;color:#fff}
 .acoesDir button{width:var(--bw,92px)}
 .cli.marc{background:color-mix(in srgb,#D6338A 16%,var(--card));border:2px solid #D6338A;border-left-width:6px}
+.assBox{position:relative;margin-top:6px}
+.assBox canvas{display:block;width:100%;height:160px;background:#fff;border-radius:12px;touch-action:none;border:1px solid var(--line)}
+.assBox button{position:absolute;top:8px;right:8px}
+.assBox small{position:absolute;left:12px;bottom:8px;color:#999;font-size:12px;pointer-events:none}
 .fotoTag{display:inline-block;margin-top:5px;padding:3px 9px;border-radius:8px;font-size:13px;font-weight:800;background:var(--bg);border:1px solid var(--line)}
 .fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .fotos div{position:relative}
@@ -839,49 +843,6 @@ function gerarPdf(fotos){
   by += 16; doc.setDrawColor(150,150,150);
   doc.line(bx, by, bx + 58, by); doc.line(bx + BW - 58, by, bx + BW, by);
   doc.setFontSize(9); doc.setTextColor(110,98,83); doc.text('Entregador', bx, by + 5); doc.text('Conferido por', bx + BW - 58, by + 5);
-  // 5) fotos da entrega: um quadro por cliente, na ordem da rota
-  if(fotos && fotos.length){
-    const porCli = []; for(const c of cs){ const fs = fotos.filter(f => f.c === c); if(fs.length) porCli.push({c, fs}); }
-    const topo = () => {
-      doc.addPage(); doc.setFillColor(33,24,15); doc.rect(0,0,W,24,'F');
-      doc.setTextColor(255,197,49); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('COMPROVANTES DE ENTREGA', M, 9);
-      doc.setTextColor(246,243,236); doc.setFontSize(16); doc.text('Fotos da entrega · ' + E.titulo, M, 18);
-      doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(110,98,83);
-      doc.text(`Caixas deixadas no estabelecimento com autorização do cliente. ${porCli.length} cliente${porCli.length > 1 ? 's' : ''} com foto.`, M, 31);
-      return 36;
-    };
-    const pagto = c => { const pg = num(c.pg) || 0, f = falta(c), px = pixDe(c);
-      const tp = px ? (px >= pg ? ' no Pix' : ` (${brl(px)} no Pix)`) : '';
-      if(c.st === 'N') return 'Não pagou' + (f ? ' · deve ' + brl(f) : '');
-      if(c.st === 'P') return `Deu ${brl(pg)} por conta${tp}` + (f ? ' · deve ' + brl(f) : '');
-      if(pg) return `Pagou ${brl(pg)}${tp}`; return sitDe(c); };
-    const ovoTxt = c => itensDe(c).filter(i => i.ovo || i.qtd).map(i => { const k = chaveOvo(i.ovo); const nm = k.startsWith('OUTRO|') ? i.ovo : nomeOvo(k); const q = cxNum(i.qtd); return `${nm} · ${fmtCx(q)} caixa${q > 1 ? 's' : ''}`; }).join(' + ') || 'sem pedido';
-    const GAP = 6, CW = (W - 2*M - GAP) / 2, FH = 88, CH = 12 + FH + 17;
-    let yy = topo(), col = 0;
-    porCli.forEach((p, idx) => {
-      const largo = p.fs.length > 1;
-      if(largo && col === 1){ yy += CH + GAP; col = 0; }
-      if(yy + CH > 286){ yy = topo(); col = 0; }
-      const x = M + col * (CW + GAP), cw = largo ? W - 2*M : CW;
-      doc.setDrawColor(220,214,203); doc.setFillColor(250,248,243); doc.roundedRect(x, yy, cw, CH, 2, 2, 'FD');
-      doc.setFillColor(181,26,0); doc.circle(x + 6, yy + 6, 3.2, 'F');
-      doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text(String(idx + 1), x + 6, yy + 7.2, {align:'center'});
-      doc.setTextColor(33,24,15); doc.setFontSize(11); doc.text(doc.splitTextToSize(p.c.nome + (largo ? `  ·  ${p.fs.length} fotos` : ''), cw - 16)[0], x + 11, yy + 5.5);
-      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(110,98,83); doc.text(bairroDe(p.c.id), x + 11, yy + 9.5);
-      const n = p.fs.length, fw = (cw - 6 - (n - 1) * 4) / n;
-      p.fs.forEach((f, i) => {
-        let iw = fw, ih = fw * f.h / f.w; if(ih > FH){ ih = FH; iw = FH * f.w / f.h; }
-        const fx = x + 3 + i * (fw + 4) + (fw - iw) / 2, fy = yy + 12 + (FH - ih) / 2;
-        doc.addImage(f.url, 'JPEG', fx, fy, iw, ih);
-      });
-      const d = new Date(p.fs[0].em), iy = yy + 12 + FH + 4.5;
-      doc.setFontSize(8.5); doc.setTextColor(33,24,15);
-      doc.text(`Data: ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}`, x + 3, iy);
-      doc.text(doc.splitTextToSize('Ovo: ' + ovoTxt(p.c), cw - 6)[0], x + 3, iy + 4.5);
-      doc.text(doc.splitTextToSize('Pagamento: ' + pagto(p.c), cw - 6)[0], x + 3, iy + 9);
-      if(largo || col === 1){ yy += CH + GAP; col = 0; } else col = 1;
-    });
-  }
   const n = doc.getNumberOfPages();
   for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110,98,83); doc.text(`${E.titulo} · página ${i} de ${n}`, W/2, 291, {align:'center'}); }
   return doc.output('blob');
@@ -1276,7 +1237,7 @@ function telaAjustes(){
       <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 50. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 52. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" data-ac="atualizar">Atualizar o app agora</button>
     </div>
     <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
@@ -1516,7 +1477,7 @@ desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '50';
+const VERSAO = '52';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
