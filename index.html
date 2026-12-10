@@ -372,7 +372,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 38. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 39. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -917,7 +917,10 @@ function contasHtml(c){
       ${cob && nota ? `<div class="cTot"><span>Total (cobrança + nota)</span><b>${esc(brl(r2(cob + nota)))}</b></div>` : ''}`;
 }
 function cobHtml(c){ // aba Cobrança: só o que ele já devia
-  const cob = num(c.cob);
+  const cob = num(c.cob), pg = num(c.pg) || 0;
+  if(cob && limpa(c.pg) !== '') return `<div><span>Cobrança<br><span class="nota">${esc(c.pag || 'da planilha')}</span></span><b>${esc(brl(cob))}</b></div>
+      <div><span>Pagou</span><b class="verde">${esc(brl(pg))}</b></div>
+      ${pg >= cob ? `<div class="cSem" style="border-color:var(--S);background:color-mix(in srgb,var(--S) 14%,var(--card))"><span>Cobrança</span><b class="verde">✓ paga</b></div>` : `<div class="cCob"><span>Ainda deve da cobrança</span><b class="verm">${esc(brl(r2(cob - pg)))}</b></div>`}`;
   return cob ? `<div class="cCob"><span>Está devendo<br><span class="nota">${esc(c.pag || 'cobrança da planilha')}</span></span><b class="verm">${esc(brl(cob))}</b></div>`
     : `<div class="cSem"><span>Cobrança<br><span class="nota">não devia nada</span></span><b class="azul">nenhuma</b></div>`;
 }
@@ -984,7 +987,7 @@ function abasCliHtml(c){
   const n = [limpa(c.obs1 || ''), c.marca, c.fora].filter(Boolean).length;
   const fica = ficaDevendo(c), rRes = fica ? 'fica ' + brl(fica) : (num(c.cob) || notaHoje(c) ? '✓ tudo pago' : 'nada');
   const rMais = c.fora ? 'não passei' : c.marca ? '📍 marcado' : n ? n + ' anotação' : 'nome e ajustes';
-  return [['cob', '💰 Cobrança', rCob], ['ped', '🥚 Pedido', rPed], ['res', '📋 Resumo', rRes], ['mais', '📝 Mais', rMais]].map(([k, t, r]) => `<button data-aba="${k}" class="${abaCli === k ? 'on' : ''}">${t}<small>${esc(r)}</small></button>`).join('');
+  return [['cob', '💰<br>Cobrança'], ['ped', '🥚<br>Pedido'], ['res', '📋<br>Resumo'], ['mais', '📝<br>Mais']].map(([k, t]) => `<button data-aba="${k}" class="${abaCli === k ? 'on' : ''}">${t}</button>`).join('');
 }
 function desenhaGaveta(){
   const c = clientes().find(x => x.id===aberto); if(!c) return;
@@ -1042,6 +1045,11 @@ function fraseHtml(c){
   if(c.fora) return '<div class="frase"><span>Marcado como "não passei aqui hoje".</span></div>';
   if(!c.st) return '<p class="nota" style="margin:8px 2px 0">Toque em "Nada" se ele não pagou. O app coloca a letra sozinho.</p>';
   const r = c.v2 && !c.manual ? entende(c) : null;
+  const cob = num(c.cob) || 0, pg = num(c.pg) || 0;
+  if(r && abaCli === 'cob' && !cliNovo && cob){
+    r.txt = pg <= 0 ? `Não pagou a cobrança. Continua devendo ${brl(cob)}.` : pg < cob ? `Deu ${brl(pg)} por conta. Falta ${brl(r2(cob - pg))} da cobrança.` : 'Pagou a cobrança.' + (pg > cob ? ` Sobrou ${brl(r2(pg - cob))} para o pedido de hoje.` : '');
+    r.txt += ' O pedido de hoje aparece no Resumo.';
+  }
   const txt = r ? r.txt : (c.manual ? 'Letra trocada à mão.' : 'Marcado antes da mudança.') + (c.obs2 ? ' ' + c.obs2 : '');
   const dep = r && (c.st === 'N' || c.st === 'P') ? `<div class="chips" style="margin-top:8px"><button data-acao="deposita" class="${c.deposita ? 'on' : ''}">${c.deposita ? '✓ ' : ''}Vai depositar</button></div>` : '';
   return `<div class="frase ${esc(c.st)}"><span class="badge ${esc(c.st)}">${esc(c.st)}</span><span>${esc(txt)}${dep}</span></div>`;
@@ -1705,7 +1713,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '38';
+const VERSAO = '39';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
