@@ -149,8 +149,8 @@ header.top{position:relative}
 .cli .val{text-align:right;font-size:14px;white-space:nowrap}
 .cli .val b{display:block;font-size:16px}
 .add{width:100%;border:1px dashed var(--line);background:transparent;border-radius:12px;min-height:44px;color:var(--mut);font-size:14px}
-nav.abas{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:20}
-nav.abas button{border:0;background:none;min-height:64px;font-size:12.5px;font-weight:700;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav.abas{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav.abas button{border:0;background:none;min-height:64px;font-size:10.5px;letter-spacing:-.01em;white-space:nowrap;font-weight:700;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 nav.abas button.on{color:var(--ink)}
 nav.abas button.on svg{background:var(--gema);color:var(--gemaInk)}
 nav.abas svg{width:44px;height:28px;padding:3px 10px;border-radius:99px}
@@ -195,6 +195,21 @@ nav.abas svg{width:44px;height:28px;padding:3px 10px;border-radius:99px}
 .fica small{display:block;font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .fica b{display:block;font-size:34px;font-weight:800;margin-top:2px}
 .fica span{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.estTot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.estTot div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.estTot small{display:block;font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase}
+.estTot b{font-size:18px}
+.estCat h3{display:flex;justify-content:space-between;align-items:baseline}
+.estCat h3 span{font-size:13px;color:var(--mut);font-weight:700}
+.estLin{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.estLin:last-child{border-bottom:0}
+.estLin .en{font-weight:800;font-size:16px}
+.estLin input{height:44px;text-align:center;font-size:18px;font-weight:800;padding:0 6px}
+.estLin .ed{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}
+.estLin .ed b{color:var(--ink)}
+.estLin .van{margin-left:auto;font-size:15px;font-weight:800;color:var(--ink)}
+.estLin .van.neg{color:var(--tVerm,#E5483A)}
+.estLin.vazioE .en{color:var(--mut)}
 .abasCli{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;margin:10px 0 4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;position:sticky;top:0;z-index:2}
 .abasCli button{border:0;background:none;border-radius:10px;padding:8px 1px;font:inherit;font-size:12.5px;font-weight:800;color:var(--mut);line-height:1.15}
 .abasCli button small{display:block;font-size:11px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -305,6 +320,15 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
   </section>
 
+  <section class="tela" id="t-estoque">
+    <div class="box">
+      <h3>Estoque da van</h3>
+      <p class="nota" style="margin-top:-4px">Digite quantas caixas carregou de cada ovo. Conforme você marca os clientes, o app tira do estoque sozinho. Se o cliente não quis ou você não passou, volta para o estoque. Meia caixa = 0,5 (ou escreva "6 cubas").</p>
+      <div id="estResumo"></div>
+    </div>
+    <div id="estCats"></div>
+  </section>
+
   <section class="tela" id="t-enviar">
     <div class="box">
       <h3>Fechamento da rota</h3>
@@ -373,7 +397,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 41. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 42. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -382,6 +406,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
 <nav class="abas" aria-label="Telas">
   <button class="on" data-t="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="13" rx="6.5" ry="8"/></svg>Clientes</button>
   <button data-t="despesas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>Despesas</button>
+  <button data-t="estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Estoque</button>
   <button data-t="enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l16-8-6 16-3-7z"/></svg>Fechamento</button>
   <button data-t="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configuração</button>
 </nav>
@@ -1324,6 +1349,75 @@ function configurarDespesas(){
   };
 }
 
+/* ---------- estoque da van ---------- */
+const CATS = [['BRANCO', 'Branco'], ['VERMELHO', 'Vermelho'], ['CAIPIRA', 'Caipira']];
+const CLASSES = [['JUMBO', 'Jumbo'], ['EXTRA', 'Extra'], ['ESPECIAL', 'Especial'], ['PRIMEIRA', 'Primeira'], ['SEGUNDINHA', 'Segundinha']];
+function chaveOvo(t){ // "EXT VERM" -> "VERMELHO|EXTRA"; o que não reconhece fica em "OUTRO|nome"
+  const x = normTipo(t || '');
+  const cat = /VERM|\bVM\b/.test(x) ? 'VERMELHO' : /CAIP/.test(x) ? 'CAIPIRA' : 'BRANCO';
+  const cl = /JUMBO|\bJU\b|\bJB\b/.test(x) ? 'JUMBO' : /EXT/.test(x) ? 'EXTRA' : /ESP/.test(x) ? 'ESPECIAL'
+    : /(^|\s)1º|PRIM|^1(\s|$)/.test(x) ? 'PRIMEIRA' : /(^|\s)2º|SEG|^2(\s|$)/.test(x) ? 'SEGUNDINHA' : '';
+  return cl ? cat + '|' + cl : 'OUTRO|' + (x || 'SEM TIPO');
+}
+function cxNum(v){ // caixas: "10", "1,5", "meia", "6 cubas" (12 cubas = 1 caixa)
+  const s = limpa(v || '').toLowerCase(); if(!s) return 0;
+  const m = s.match(/(\d+(?:[.,]\d+)?)\s*cubas?/); if(m) return r2(num(m[1]) / 12);
+  const q = qtdNum(s.replace(/\s*(caixas?|cx)\b/g, '').trim()); return q || 0;
+}
+const fmtCx = x => { const v = r2(x); const n = Math.abs(v), i = Math.floor(n), f = r2(n - i); const t = f === 0.5 ? (i ? i + '½' : '½') : String(v === 0 ? 0 : n).replace('.', ','); return (v < 0 ? '−' : '') + t; };
+function contaEstoque(){
+  const m = {}; const pega = k => m[k] || (m[k] = {carr: 0, saiu: 0, falta: 0});
+  for(const [k, v] of Object.entries(E.estoque || {})){ const n = cxNum(v); if(n) pega(k).carr += n; }
+  for(const c of clientes()){
+    if(c.fora || c.recusou) continue;
+    let resto = c.st ? cxNum(c.faltaDeixar) : 0;
+    for(const i of itensDe(c)){
+      const q = cxNum(i.qtd); if(!q) continue; const r = pega(chaveOvo(i.ovo));
+      if(!c.st){ r.falta += q; continue; }
+      const f = Math.min(resto, q); resto = r2(resto - f); r.saiu += q - f; r.falta += f;
+    }
+  }
+  for(const k in m){ const r = m[k]; r.carr = r2(r.carr); r.saiu = r2(r.saiu); r.falta = r2(r.falta); r.van = r2(r.carr - r.saiu); r.sobra = r2(r.van - r.falta); }
+  return m;
+}
+function linhaEst(k, nome, r){
+  r = r || {carr: 0, saiu: 0, falta: 0, van: 0, sobra: 0};
+  const nada = !r.carr && !r.saiu && !r.falta;
+  return `<div class="estLin ${nada ? 'vazioE' : ''}" data-ek="${esc(k)}"><span class="en">${esc(nome)}</span>
+    <input class="campo" inputmode="decimal" data-est="${esc(k)}" value="${esc((E.estoque || {})[k] || '')}" placeholder="0" aria-label="Caixas de ${esc(nome)} carregadas">
+    <div class="ed">${edHtml(r)}</div></div>`;
+}
+function edHtml(r){
+  if(!r.carr && !r.saiu && !r.falta) return '<span>sem movimento</span>';
+  return `<span>saiu <b>${fmtCx(r.saiu)}</b></span>${r.falta ? `<span>· a entregar <b>${fmtCx(r.falta)}</b></span>` : ''}${r.carr && r.falta ? `<span>· ${r.sobra >= 0 ? 'sobra <b>' + fmtCx(r.sobra) + '</b>' : '<b style="color:var(--N)">faltam ' + fmtCx(-r.sobra) + '</b>'}</span>` : ''}<span class="van ${r.van < 0 ? 'neg' : ''}">na van ${fmtCx(r.van)} cx</span>`;
+}
+function resumoEst(m){
+  let carr = 0, saiu = 0, falta = 0; for(const r of Object.values(m)){ carr += r.carr; saiu += r.saiu; falta += r.falta; }
+  const van = r2(carr - saiu);
+  const nomeK = k => { const [cat, cl] = k.split('|'); const c1 = CLASSES.find(x => x[0] === cl), c2 = CATS.find(x => x[0] === cat); return c1 && c2 ? c1[1] + ' ' + c2[1].toLowerCase() : cl; };
+  const curtos = Object.entries(m).filter(([k, r]) => r.carr && r.sobra < 0);
+  return `<div class="estTot"><div><small>Carregou</small><b>${fmtCx(carr)}</b></div><div><small>Saiu</small><b>${fmtCx(saiu)}</b></div><div><small>Na van</small><b>${fmtCx(van)}</b></div></div>
+    <p class="nota" style="margin:8px 2px 0">Ainda falta entregar <b>${fmtCx(falta)} cx</b> para os clientes que você não marcou. (${Math.round(van * 12)} cubas na van)</p>
+    ${curtos.length ? `<div class="avisoResto" style="background:var(--N);margin:8px 0 0">⚠ Não vai dar para todos:${curtos.map(([k, r]) => `<div>${esc(nomeK(k))}: faltam ${fmtCx(-r.sobra)} cx</div>`).join('')}</div>` : ''}`;
+}
+function desenhaEstoque(){
+  const el = $('#estCats'); if(!el) return;
+  const m = contaEstoque();
+  let html = CATS.map(([cat, nomeCat]) => {
+    const tot = CLASSES.reduce((s, [cl]) => s + ((m[cat + '|' + cl] || {}).van || 0), 0);
+    return `<div class="box estCat"><h3>${nomeCat}<span>na van ${fmtCx(tot)} cx</span></h3>${CLASSES.map(([cl, n]) => linhaEst(cat + '|' + cl, n, m[cat + '|' + cl])).join('')}</div>`;
+  }).join('');
+  const outros = Object.keys(m).filter(k => k.startsWith('OUTRO|'));
+  if(outros.length) html += `<div class="box estCat"><h3>Outros tipos<span>da planilha</span></h3>${outros.map(k => linhaEst(k, k.slice(6), m[k])).join('')}</div>`;
+  el.innerHTML = html; $('#estResumo').innerHTML = resumoEst(m);
+}
+function atualizaEstoque(){ // muda só os números, sem redesenhar os campos (o teclado continua aberto)
+  const m = contaEstoque();
+  document.querySelectorAll('#estCats .estLin').forEach(l => { const r = m[l.dataset.ek] || {carr: 0, saiu: 0, falta: 0, van: 0}; l.querySelector('.ed').innerHTML = edHtml(r); l.classList.toggle('vazioE', !r.carr && !r.saiu && !r.falta); });
+  document.querySelectorAll('#estCats .estCat').forEach((b, i) => { if(i < CATS.length){ const cat = CATS[i][0]; b.querySelector('h3 span').textContent = 'na van ' + fmtCx(CLASSES.reduce((s, [cl]) => s + ((m[cat + '|' + cl] || {}).van || 0), 0)) + ' cx'; } });
+  $('#estResumo').innerHTML = resumoEst(m);
+}
+
 /* ---------- fechamento: o balanço da rota antes de mandar ---------- */
 function desenhaFechamento(){
   const el = $('#fechaResumo'); if(!el) return;
@@ -1512,6 +1606,7 @@ function trocaTela(t){
   if(t==='despesas') desenhaDespesas();
   if(t==='config'){ desenhaFeitas(); desenhaEstaRota(); }
   if(t==='enviar') desenhaFechamento();
+  if(t==='estoque') desenhaEstoque();
   window.scrollTo(0,0);
 }
 
@@ -1662,6 +1757,10 @@ $('#gavIn').addEventListener('input', e => {
   if(el.dataset.it != null){ itensDe(c)[+el.dataset.it][el.dataset.fi] = el.value; sincroniza(c); aplica(c); salvar(); atualizaContas(c); return; }
   if(el.dataset.campo){ c[el.dataset.campo] = el.value; if(el.dataset.campo === 'cob' || el.dataset.campo === 'pag'){ aplica(c); atualizaContas(c); } if(el.dataset.campo === 'obs2') c.manual = true; { const g = $('#gAbas'); if(g) g.innerHTML = abasCliHtml(c); } salvar(); }
 });
+$('#estCats').addEventListener('input', e => {
+  const el = e.target.closest('[data-est]'); if(!el) return;
+  E.estoque = E.estoque || {}; E.estoque[el.dataset.est] = el.value; salvar(); atualizaEstoque();
+});
 $('#despLista').addEventListener('input', e => {
   const i = e.target.dataset.dn ?? e.target.dataset.dv; if(i==null) return;
   if(e.target.dataset.dn!=null) E.despesas[i].nome = e.target.value; else E.despesas[i].valor = e.target.value;
@@ -1731,7 +1830,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '41';
+const VERSAO = '42';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';

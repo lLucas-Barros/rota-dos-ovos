@@ -149,8 +149,8 @@ header.top{position:relative}
 .cli .val{text-align:right;font-size:14px;white-space:nowrap}
 .cli .val b{display:block;font-size:16px}
 .add{width:100%;border:1px dashed var(--line);background:transparent;border-radius:12px;min-height:44px;color:var(--mut);font-size:14px}
-nav.abas{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:20}
-nav.abas button{border:0;background:none;min-height:64px;font-size:12.5px;font-weight:700;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav.abas{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav.abas button{border:0;background:none;min-height:64px;font-size:10.5px;letter-spacing:-.01em;white-space:nowrap;font-weight:700;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 nav.abas button.on{color:var(--ink)}
 nav.abas button.on svg{background:var(--gema);color:var(--gemaInk)}
 nav.abas svg{width:44px;height:28px;padding:3px 10px;border-radius:99px}
@@ -195,6 +195,21 @@ nav.abas svg{width:44px;height:28px;padding:3px 10px;border-radius:99px}
 .fica small{display:block;font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .fica b{display:block;font-size:34px;font-weight:800;margin-top:2px}
 .fica span{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.estTot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.estTot div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.estTot small{display:block;font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase}
+.estTot b{font-size:18px}
+.estCat h3{display:flex;justify-content:space-between;align-items:baseline}
+.estCat h3 span{font-size:13px;color:var(--mut);font-weight:700}
+.estLin{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.estLin:last-child{border-bottom:0}
+.estLin .en{font-weight:800;font-size:16px}
+.estLin input{height:44px;text-align:center;font-size:18px;font-weight:800;padding:0 6px}
+.estLin .ed{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}
+.estLin .ed b{color:var(--ink)}
+.estLin .van{margin-left:auto;font-size:15px;font-weight:800;color:var(--ink)}
+.estLin .van.neg{color:var(--tVerm,#E5483A)}
+.estLin.vazioE .en{color:var(--mut)}
 .abasCli{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;margin:10px 0 4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;position:sticky;top:0;z-index:2}
 .abasCli button{border:0;background:none;border-radius:10px;padding:8px 1px;font:inherit;font-size:12.5px;font-weight:800;color:var(--mut);line-height:1.15}
 .abasCli button small{display:block;font-size:11px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1134,7 +1149,7 @@ function telaAjustes(){
       <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 41. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 42. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" data-ac="atualizar">Atualizar o app agora</button>
     </div>
     <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
@@ -1374,7 +1389,7 @@ desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '41';
+const VERSAO = '42';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
