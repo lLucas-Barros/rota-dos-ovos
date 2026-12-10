@@ -470,7 +470,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 55. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 56. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -2051,8 +2051,21 @@ function marcaLoc(c){
     poeLoc(c, {lat: p.coords.latitude, lng: p.coords.longitude, acc, em: Date.now()});
     if(aberto === c.id) desenhaGaveta(); desenhaLista();
     aviso(acc > 60 ? `📍 Local guardado, mas a precisão está fraca (${Math.round(acc)} m). Se puder, vá para céu aberto e toque em "Marcar de novo".` : `📍 Local de ${c.nome} guardado.`);
-  }, er => aviso(er && er.code === 1 ? 'O iPhone não deixou usar a localização. Vá em Ajustes → Privacidade → Serviços de Localização e permita.' : 'Não consegui pegar o GPS. Tente de novo em céu aberto.'),
+  }, er => er && er.code === 1 ? ajudaLoc() : aviso('Não consegui pegar o GPS. Tente de novo em céu aberto.'),
   {enableHighAccuracy: true, timeout: 25000, maximumAge: 0});
+}
+function ajudaLoc(){ // o iPhone negou: o app da tela inicial usa a permissão do Safari
+  $('#confIn').innerHTML = `<div class="alca"></div><h3 style="margin:4px 0 8px">📍 O iPhone bloqueou a localização</h3>
+    <p style="margin:0 0 6px">O app da tela de início usa a permissão do <b>Safari</b>. Para liberar:</p>
+    <p style="margin:0 0 4px"><b>1.</b> Abra <b>Ajustes</b> → <b>Privacidade e Segurança</b> → <b>Serviços de Localização</b>.</p>
+    <p style="margin:0 0 4px"><b>2.</b> Desça a lista até <b>Sites do Safari</b> e escolha <b>Durante o Uso</b>.</p>
+    <p style="margin:0 0 4px"><b>3.</b> Volte em <b>Ajustes</b> → <b>Apps</b> → <b>Safari</b> → <b>Localização</b> e escolha <b>Permitir</b>.</p>
+    <p style="margin:0 0 8px"><b>4.</b> Feche o Rota dos Ovos (arraste ele para cima na troca de apps) e abra de novo.</p>
+    <p class="nota" style="margin:0">Se o iPhone perguntar de novo, toque em <b>Permitir</b>.</p>
+    <button class="btn" id="cNao" style="margin-top:12px">Entendi</button>`;
+  $('#fundo2').classList.add('on'); $('#conf').classList.add('on');
+  const sai = () => { $('#fundo2').classList.remove('on'); $('#conf').classList.remove('on'); };
+  $('#cNao').onclick = sai; $('#fundo2').onclick = sai;
 }
 function urlMapa(app, l){
   const p = l.lat.toFixed(6) + ',' + l.lng.toFixed(6);
@@ -2579,7 +2592,7 @@ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persis
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && E && clientes().length){ try{ localStorage.setItem(CHAVE, JSON.stringify(E)); }catch(e){} } });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '55';
+const VERSAO = '56';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
