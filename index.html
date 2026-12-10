@@ -372,12 +372,8 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Tipos de ovo</h3>
-      <p>Estes são os tipos que aparecem para escolher. Toque num tipo para tirar. Os tipos que vierem na planilha do patrão entram sozinhos.</p>
-      <div class="chips" id="tiposLista"></div>
-      <div class="g2" style="margin-top:10px;grid-template-columns:minmax(0,1fr) auto;align-items:center">
-        <input class="campo" id="tipoNovo" placeholder="Novo tipo, ex.: JUMBO" aria-label="Novo tipo de ovo">
-        <button class="btn" id="tipoAdd" style="margin:0;width:auto;padding:0 18px">Adicionar</button>
-      </div>
+      <p>São os ovos que vocês vendem. Ao fazer o pedido, escolha a cor e depois a classificação.</p>
+      <div id="tiposLista"></div>
     </div>
     <div class="box">
       <h3>O que cada letra quer dizer</h3>
@@ -397,7 +393,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 42. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 43. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -648,14 +644,19 @@ const precoTxt = p => num(p)!=null ? brl(num(p)) : limpa(p);
 const ovosTxt = c => itensDe(c).filter(i => i.ovo || i.qtd).map(i => [i.ovo, i.qtd, i.preco && ('× ' + precoTxt(i.preco))].filter(Boolean).join(' ')).join(' + ');
 const juntos = (c, k) => itensDe(c).map(i => k==='preco' ? precoTxt(i.preco) : limpa(i[k])).filter(Boolean).join(' / ');
 function desenhaTipos(){
-  $('#tiposLista').innerHTML = TIPOS.map(t => `<button data-rmtipo="${esc(t)}" aria-label="Tirar ${esc(t)}">${esc(t)} ×</button>`).join('') || '<span class="nota">Nenhum tipo. Adicione abaixo.</span>';
+  const el = $('#tiposLista'); if(!el) return;
+  el.innerHTML = CATS.map(([cat, n]) => `<p style="margin:8px 0 4px"><b>${n}</b></p><div class="chips">${CLASSES.map(([cl, c]) => `<span class="chip" style="border:1px solid var(--line);border-radius:99px;padding:6px 11px;font-size:14px">${c}</span>`).join('')}</div>`).join('');
 }
+const COD_CL = {JUMBO: 'JUMBO', EXTRA: 'EXT', ESPECIAL: 'ESP', PRIMEIRA: '1º', SEGUNDINHA: '2º'};
+const codOvo = (cat, cl) => COD_CL[cl] + (cat === 'VERMELHO' ? ' VERM' : cat === 'CAIPIRA' ? ' CAIP' : '');
 function itemHtml(it, k, n){
-  const tp = normTipo(it.ovo);
-  const lista = tp && !TIPOS.includes(tp) ? [tp, ...TIPOS] : TIPOS;
+  const tp = normTipo(it.ovo), [kc, kl] = tp ? chaveOvo(tp).split('|') : [it.catSel || '', ''];
+  const cat = kc === 'OUTRO' ? '' : kc, cl = kc === 'OUTRO' ? '' : kl;
   return `<div class="item">
     <div class="itop"><span>${n > 1 ? 'Ovo ' + (k+1) : 'Tipo de ovo'}</span>${n > 1 ? `<button class="mini" data-rmitem="${k}">Tirar este</button>` : ''}</div>
-    <div class="chips rolar">${lista.map(t => `<button data-tipo="${esc(t)}" data-k="${k}" class="${tp===t?'on':''}">${esc(t)}</button>`).join('')}<button class="novo" data-novotipo="${k}">+ Novo tipo</button></div>
+    ${kc === 'OUTRO' ? `<p class="nota" style="margin:0 0 6px">Na planilha está "${esc(tp)}". Escolha abaixo o ovo certo.</p>` : ''}
+    <div class="chips">${CATS.map(([c, nm]) => `<button data-cat="${c}" data-k="${k}" class="${cat === c ? 'on' : ''}">${nm}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:6px">${CLASSES.map(([c, nm]) => `<button data-cl="${c}" data-k="${k}" class="${cl === c ? 'on' : ''}">${nm}</button>`).join('')}</div>
     <label class="lbl" for="q${k}">Quantidade (caixas)</label>
     <div class="passo"><button data-passo="${k}" data-d="-1" aria-label="Uma caixa a menos">−</button><input class="campo" id="q${k}" data-it="${k}" data-fi="qtd" value="${esc(it.qtd)}" placeholder="0"><button data-passo="${k}" data-d="1" aria-label="Uma caixa a mais">+</button></div>
     <div class="g2">
@@ -1716,8 +1717,14 @@ $('#gavIn').addEventListener('click', e => {
   const st = e.target.closest('[data-st]'); if(st) return marcarStatus(st.dataset.st);
   const pv = e.target.closest('[data-pgv]');
   if(pv){ c.pg = pv.dataset.pgv; c.v2 = true; c.manual = false; aplica(c); salvar(); desenhaGaveta(); desenhaTopo(); return; }
-  const tp = e.target.closest('[data-tipo]');
-  if(tp){ const it = itensDe(c)[+tp.dataset.k]; it.ovo = normTipo(it.ovo)===tp.dataset.tipo ? '' : tp.dataset.tipo; sincroniza(c); aplica(c); salvar(); desenhaGaveta(); return; }
+  const bc = e.target.closest('[data-cat], [data-cl]');
+  if(bc){
+    const it = itensDe(c)[+bc.dataset.k]; const tp = normTipo(it.ovo); let [kc, kl] = tp ? chaveOvo(tp).split('|') : [it.catSel || '', ''];
+    if(kc === 'OUTRO'){ kc = ''; kl = ''; }
+    if(bc.dataset.cat){ kc = bc.dataset.cat; it.catSel = kc; } else kl = bc.dataset.cl;
+    if(kl){ const novo = codOvo(kc || 'BRANCO', kl); if(!tp || chaveOvo(tp) !== chaveOvo(novo)) it.ovo = novo; }
+    sincroniza(c); aplica(c); salvar(); desenhaGaveta(); return;
+  }
   const qt = e.target.closest('[data-qtd]');
   if(qt){ const it = itensDe(c)[+qt.dataset.k]; it.qtd = qt.dataset.qtd === '+ meia' ? String(r2((qtdNum(it.qtd) || 0) + 0.5)).replace('.', ',') : qt.dataset.qtd; sincroniza(c); aplica(c); salvar(); desenhaGaveta(); return; }
   const nt = e.target.closest('[data-novotipo]'); if(nt) return novoTipo(+nt.dataset.novotipo);
@@ -1824,13 +1831,9 @@ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persis
   }catch(e){}
 })();
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && E && clientes().length){ try{ localStorage.setItem(CHAVE, JSON.stringify(E)); }catch(e){} } });
-$('#tiposLista').addEventListener('click', e => { const b = e.target.closest('[data-rmtipo]'); if(!b) return; TIPOS = TIPOS.filter(t => t !== b.dataset.rmtipo); salvaTipos(); desenhaTipos(); aviso('Tipo ' + b.dataset.rmtipo + ' tirado da lista.'); });
-const addTipo = () => { const t = normTipo($('#tipoNovo').value); if(!t) return; if(!TIPOS.includes(t)){ TIPOS.push(t); salvaTipos(); } $('#tipoNovo').value = ''; desenhaTipos(); aviso('Tipo ' + t + ' adicionado.'); };
-$('#tipoAdd').addEventListener('click', addTipo);
-$('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '42';
+const VERSAO = '43';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';

@@ -472,14 +472,19 @@ const precoTxt = p => num(p)!=null ? brl(num(p)) : limpa(p);
 const ovosTxt = c => itensDe(c).filter(i => i.ovo || i.qtd).map(i => [i.ovo, i.qtd, i.preco && ('× ' + precoTxt(i.preco))].filter(Boolean).join(' ')).join(' + ');
 const juntos = (c, k) => itensDe(c).map(i => k==='preco' ? precoTxt(i.preco) : limpa(i[k])).filter(Boolean).join(' / ');
 function desenhaTipos(){
-  $('#tiposLista').innerHTML = TIPOS.map(t => `<button data-rmtipo="${esc(t)}" aria-label="Tirar ${esc(t)}">${esc(t)} ×</button>`).join('') || '<span class="nota">Nenhum tipo. Adicione abaixo.</span>';
+  const el = $('#tiposLista'); if(!el) return;
+  el.innerHTML = CATS.map(([cat, n]) => `<p style="margin:8px 0 4px"><b>${n}</b></p><div class="chips">${CLASSES.map(([cl, c]) => `<span class="chip" style="border:1px solid var(--line);border-radius:99px;padding:6px 11px;font-size:14px">${c}</span>`).join('')}</div>`).join('');
 }
+const COD_CL = {JUMBO: 'JUMBO', EXTRA: 'EXT', ESPECIAL: 'ESP', PRIMEIRA: '1º', SEGUNDINHA: '2º'};
+const codOvo = (cat, cl) => COD_CL[cl] + (cat === 'VERMELHO' ? ' VERM' : cat === 'CAIPIRA' ? ' CAIP' : '');
 function itemHtml(it, k, n){
-  const tp = normTipo(it.ovo);
-  const lista = tp && !TIPOS.includes(tp) ? [tp, ...TIPOS] : TIPOS;
+  const tp = normTipo(it.ovo), [kc, kl] = tp ? chaveOvo(tp).split('|') : [it.catSel || '', ''];
+  const cat = kc === 'OUTRO' ? '' : kc, cl = kc === 'OUTRO' ? '' : kl;
   return `<div class="item">
     <div class="itop"><span>${n > 1 ? 'Ovo ' + (k+1) : 'Tipo de ovo'}</span>${n > 1 ? `<button class="mini" data-rmitem="${k}">Tirar este</button>` : ''}</div>
-    <div class="chips rolar">${lista.map(t => `<button data-tipo="${esc(t)}" data-k="${k}" class="${tp===t?'on':''}">${esc(t)}</button>`).join('')}<button class="novo" data-novotipo="${k}">+ Novo tipo</button></div>
+    ${kc === 'OUTRO' ? `<p class="nota" style="margin:0 0 6px">Na planilha está "${esc(tp)}". Escolha abaixo o ovo certo.</p>` : ''}
+    <div class="chips">${CATS.map(([c, nm]) => `<button data-cat="${c}" data-k="${k}" class="${cat === c ? 'on' : ''}">${nm}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:6px">${CLASSES.map(([c, nm]) => `<button data-cl="${c}" data-k="${k}" class="${cl === c ? 'on' : ''}">${nm}</button>`).join('')}</div>
     <label class="lbl" for="q${k}">Quantidade (caixas)</label>
     <div class="passo"><button data-passo="${k}" data-d="-1" aria-label="Uma caixa a menos">−</button><input class="campo" id="q${k}" data-it="${k}" data-fi="qtd" value="${esc(it.qtd)}" placeholder="0"><button data-passo="${k}" data-d="1" aria-label="Uma caixa a mais">+</button></div>
     <div class="g2">
@@ -1149,7 +1154,7 @@ function telaAjustes(){
       <span class="lbl">Cópias automáticas</span><div id="copias"><p class="nota">Carregando…</p></div></div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 42. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 43. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" data-ac="atualizar">Atualizar o app agora</button>
     </div>
     <div class="box"><h3>App do entregador</h3><p>O entregador instala pelo Safari, no endereço abaixo, e escolhe "Adicionar à Tela de Início".</p><p><b>llucas-barros.github.io/rota-dos-ovos</b></p></div>`;
@@ -1389,7 +1394,7 @@ desenha(); if(A.salvo && A.clientes.length) mostraSalvo();
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '42';
+const VERSAO = '43';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
