@@ -206,7 +206,22 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:50;font-weight:600;display:none;max-width:90vw;text-align:center}
 .toast.on{display:block}
 .toast .desf{display:block;margin:8px auto 0;border:0;border-radius:10px;background:var(--gema);color:var(--gemaInk);font:inherit;font-weight:800;padding:9px 18px}
-.acoesDir .rU{background:#6B6253;color:#fff}.acoesDir .rR{background:#1F7A4D;color:#fff}
+.acoesDir .rU{background:#6B6253;color:#fff}.acoesDir .rM{background:#D6338A;color:#fff}
+.acoesDir button{width:var(--bw,92px)}
+.cli.marc{background:color-mix(in srgb,#D6338A 16%,var(--card));border:2px solid #D6338A;border-left-width:6px}
+.marcTag{display:inline-block;margin-top:5px;padding:3px 9px;border-radius:8px;font-size:13px;font-weight:800;background:#D6338A;color:#fff}
+.visao{display:flex;gap:6px;padding-top:8px}
+.visao button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 4px;font-size:13px;font-weight:700;min-height:36px;color:var(--ink)}
+.visao button.on{background:var(--gema);color:var(--gemaInk);border-color:var(--gema)}
+h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px solid var(--line)}
+.miniGrade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:4px}
+.miniCli{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-left:5px solid var(--line);background:var(--card);border-radius:9px;padding:6px 7px;font-size:13px;font-weight:700;text-align:left;color:var(--ink);min-height:38px}
+.miniCli .mn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.miniCli .mb{font-size:12px;font-weight:800;color:var(--mut);width:14px;text-align:center;flex:none}
+.miniCli.S{border-left-color:var(--S)}.miniCli.N{border-left-color:var(--N)}.miniCli.P{border-left-color:var(--P)}.miniCli.F{border-left-color:var(--F)}.miniCli.A{border-left-color:var(--A)}
+.miniCli.marc{border-color:#D6338A;background:color-mix(in srgb,#D6338A 16%,var(--card))}.miniCli.fora{opacity:.45}
+.miniCli.vaz{border-style:dashed}
+.cli.pisca{outline:3px solid var(--gema);outline-offset:2px}.acoesDir .rR{background:#1F7A4D;color:#fff}
 .resto{display:inline-block;margin-top:5px;padding:3px 9px;border-radius:8px;font-size:13px;font-weight:800;background:#3B86D1;color:#fff;white-space:normal}
 .restoBox{margin-top:14px;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--line)}
 .restoBox.on{border:2px solid #3B86D1;background:color-mix(in srgb,#3B86D1 14%,var(--card))}
@@ -249,6 +264,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     <div class="busca">
       <input id="busca" type="search" placeholder="Procurar cliente ou local…" autocomplete="off">
       <div class="filtros" id="filtros"></div>
+      <div class="visao" id="visao"></div>
     </div>
     <div id="lista"></div>
   </section>
@@ -331,7 +347,7 @@ details.mais summary{min-height:44px;display:flex;align-items:center;font-weight
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 35. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 36. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -378,6 +394,9 @@ const despNovas = () => despPadrao().map(nome => ({nome, valor:''}));
 
 let E = null; // estado da rota
 let filtro = 'todos', aberto = null;
+let mini = false;
+let FECH = new Set(); try{ FECH = new Set(JSON.parse(localStorage.getItem('rotaOvos.fechados') || '[]')); }catch(e){}
+const salvaFech = () => { try{ localStorage.setItem('rotaOvos.fechados', JSON.stringify([...FECH])); }catch(e){} };
 
 /* ---------- ler planilha ---------- */
 const norm = s => limpa(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9/]/g,'');
@@ -645,7 +664,7 @@ const pendentes = () => clientes().filter(pendente);
 /* ações rápidas do arrasto para a direita */
 function rapidas(c){
   const cob = num(c.cob) || 0, ficou = !c.recusou && itensDe(c).some(i => limpa(i.qtd));
-  const des = (pendente(c) ? [['resto', '📦 Deixei<br>o resto', 'rR']] : []).concat(c.st ? [['desf', '↩︎<br>Desfazer', 'rU']] : []);
+  const des = [['marca', c.marca ? '📍 Tirar<br>marca' : '📍<br>Marcar', 'rM']].concat(pendente(c) ? [['resto', '📦 Deixei<br>o resto', 'rR']] : []).concat(c.st ? [['desf', '↩︎<br>Desfazer', 'rU']] : []);
   if(cob > 0) return des.concat(ficou ? [['nao', 'Ficou ·<br>não pagou', 'rN'], ['dep', 'Ficou ·<br>deposita', 'rD']] : [['nao', 'Não<br>pagou', 'rN'], ['dep', 'Vai<br>depositar', 'rD']]);
   return des.concat(ficou ? [['fic', 'Ficou', 'rF']] : []);
 }
@@ -659,6 +678,7 @@ function desfazRapida(c){ // volta o cliente para como estava antes da ação r�
 }
 function aplicaRapida(c, k){
   if(k === 'desf') return desfazRapida(c);
+  if(k === 'marca'){ c.marca = !c.marca; salvar(); desenhaTudo(); aviso(c.marca ? '📍 ' + c.nome + ' marcado. Fica rosa até você tirar a marca.' : c.nome + ': marca tirada.'); return; }
   if(k === 'resto'){ const era = c.faltaDeixar; c.faltaDeixar = ''; salvar(); desenhaTudo(); aviso('✓ ' + c.nome + ': resto entregue (' + era + ').', 'Desfazer', () => { c.faltaDeixar = era; salvar(); desenhaTudo(); }); return; }
   if(!c.antesRap){ const a = {}; CAMPOS_RAP.forEach(x => a[x] = c[x]); c.antesRap = a; }
   c.pg = '0'; c.v2 = true; c.manual = false; c.deposita = k === 'dep';
@@ -736,9 +756,10 @@ function desenhaTopo(){
 function desenhaFiltros(){
   const cs = clientes();
   const cont = k => cs.filter(c => k==='falta' ? !c.st && !c.fora : c.st===k).length;
-  const nr = pendentes().length;
-  const fs = [['todos','Todos'],['falta','Faltam '+cont('falta')]].concat(nr ? [['resto','📦 Falta deixar '+nr]] : []).concat([['S','S '+cont('S')],['P','P '+cont('P')],['N','N '+cont('N')],['F','F '+cont('F')],['A','A '+cont('A')]]);
-  if(filtro === 'resto' && !nr) filtro = 'todos';
+  const nr = pendentes().length, nm = cs.filter(c => c.marca && !c.fora).length;
+  const fs = [['todos','Todos'],['falta','Faltam '+cont('falta')]].concat(nm ? [['marc','📍 Marcados '+nm]] : []).concat(nr ? [['resto','📦 Falta deixar '+nr]] : []).concat([['S','S '+cont('S')],['P','P '+cont('P')],['N','N '+cont('N')],['F','F '+cont('F')],['A','A '+cont('A')]]);
+  if((filtro === 'resto' && !nr) || (filtro === 'marc' && !nm)) filtro = 'todos';
+  desenhaVisao();
   $('#filtros').innerHTML = fs.map(([k,t]) => `<button data-f="${k}" class="${filtro===k?'on':''}">${esc(t)}</button>`).join('');
 }
 function desenhaLista(){
@@ -747,9 +768,11 @@ function desenhaLista(){
   const fecha = () => {
     if(grupo === null) return;
     if(itens.length || (!q && filtro==='todos')){
-      const feitos = itens.filter(c => c.st).length;
-      html += `<h2 class="bairro">${esc(grupo.nome || 'Sem bairro')}<span>${feitos}/${itens.length}</span></h2>` +
-        itens.map(cartao).join('') + (!q && filtro==='todos' ? `<button class="add" data-novo="${esc(grupo.idx)}">+ Cliente novo em ${esc(grupo.nome||'')}</button>` : '');
+      const feitos = itens.filter(c => c.st).length, livre = !q && filtro==='todos', nome = grupo.nome || '';
+      if(mini){ html += `<h2 class="bairro dobra" data-loc="${esc(nome)}">${esc(nome || 'Sem bairro')}<span>${feitos}/${itens.length}</span></h2><div class="miniGrade">${itens.map(miniHtml).join('')}</div>`; return; }
+      const fechado = livre && FECH.has(nome);
+      html += `<h2 class="bairro dobra" data-loc="${esc(nome)}">${fechado ? '▸' : '▾'} ${esc(nome || 'Sem bairro')}<span>${feitos}/${itens.length}${fechado ? ' · fechado' : ''}</span></h2>` +
+        (fechado ? '' : itens.map(cartao).join('') + (livre ? `<button class="add" data-novo="${esc(grupo.idx)}">+ Cliente novo em ${esc(nome)}</button>` : ''));
     }
   };
   E.linhas.forEach((l, i) => {
@@ -758,12 +781,29 @@ function desenhaLista(){
     if(q && !norm(l.nome).includes(q) && !norm(grupo.nome).includes(q)) return; // procura pelo cliente ou pelo local
     if(filtro==='falta' && (l.st || l.fora)) return;
     if(filtro==='resto' && !pendente(l)) return;
+    if(filtro==='marc' && !(l.marca && !l.fora)) return;
     if('SPNFA'.includes(filtro) && filtro.length===1 && l.st !== filtro) return;
     itens.push(l);
   });
   fecha();
   if(!clientes().length){ $('#lista').innerHTML = '<div class="box esperando"><div class="ovoGrande">🥚</div><h3>Esperando a nova rota</h3><p>Quando o patrão mandar a planilha, abra aqui.</p><button class="btn" data-abrir="1">Abrir planilha do patrão</button><button class="btn sec" data-ir="config">Ver rotas feitas</button></div>'; return; }
   $('#lista').innerHTML = html || '<div class="vazio">Nenhum cliente aqui.</div>';
+}
+function miniHtml(c){
+  const vaz = !motivoFica(c) && !c.fora;
+  return `<button class="miniCli ${esc(c.st || '')} ${c.marca && !c.fora ? 'marc' : ''} ${c.fora ? 'fora' : ''} ${vaz ? 'vaz' : ''}" data-vai="${esc(c.id)}"><span class="mb">${esc(c.st || '·')}</span><span class="mn">${esc(c.nome)}</span>${c.marca && !c.fora ? '📍' : ''}${pendente(c) ? '📦' : ''}</button>`;
+}
+function desenhaVisao(){
+  const el = $('#visao'); if(!el) return;
+  if(!clientes().length){ el.innerHTML = ''; return; }
+  el.innerHTML = `<button data-v="mini" class="${mini ? 'on' : ''}">${mini ? '☰ Voltar à lista' : '▦ Ver rota inteira'}</button>${mini ? '' : '<button data-v="fechar">▸ Fechar locais</button><button data-v="abrir">▾ Abrir locais</button>'}`;
+}
+function locais(){ return E.linhas.filter(l => l.tipo === 'bairro').map(l => l.nome || ''); }
+function irPara(id, loc){ // sai da visão geral e mostra o cliente (ou o local) na lista
+  mini = false; const nome = loc != null ? loc : bairroDe(id);
+  FECH.delete(nome); salvaFech(); desenhaVisao(); desenhaLista();
+  const alvo = id ? document.querySelector(`.cli[data-id="${CSS.escape(id)}"]`) : document.querySelector(`h2.bairro[data-loc="${CSS.escape(nome)}"]`);
+  if(alvo){ alvo.scrollIntoView({block: id ? 'center' : 'start'}); if(id){ alvo.classList.add('pisca'); setTimeout(() => alvo.classList.remove('pisca'), 1800); } }
 }
 function cartao(c){
   const det = ovosTxt(c);
@@ -779,9 +819,10 @@ function cartao(c){
   if(!trava && !c.fora) val = '<small class="vaziotag">vazio<br>arraste ←</small>';
   const rap = c.fora ? [] : rapidas(c);
   const dir = rap.length ? `<div class="acoesDir">${rap.map(([k, t, cls]) => `<button class="${cls}" data-rap="${k}" data-rid="${esc(c.id)}">${t}</button>`).join('')}</div>` : '';
-  return `<div class="linhaCli"${rap.length ? ` style="--ad:${rap.length * 92}px"` : ''}>${dir}<button class="cli ${c.fora?'fora':''} ${c.st && !c.fora ? 'st' + esc(c.st) : ''} ${!trava && !c.fora ? 'cliVazio' : ''}" data-id="${esc(c.id)}">
+  const bw = rap.length >= 5 ? 64 : rap.length === 4 ? 76 : 92;
+  return `<div class="linhaCli"${rap.length ? ` style="--ad:${rap.length * bw}px;--bw:${bw}px"` : ''}>${dir}<button class="cli ${c.marca && !c.fora ? 'marc' : ''} ${c.fora?'fora':''} ${c.st && !c.fora ? 'st' + esc(c.st) : ''} ${!trava && !c.fora ? 'cliVazio' : ''}" data-id="${esc(c.id)}">
     <span class="badge ${esc(c.st)}">${esc(c.st || '?')}</span>
-    <span><span class="nm">${esc(c.nome)}</span><br><span class="det">${esc(det || 'sem pedido')}${c.obs2 ? ' · ' + esc(c.obs2) : ''}</span>${c.recado ? `<br><span class="recado ${/s[oó] deixar se pagar/i.test(c.recado) ? 'forte' : ''}">📌 ${esc(c.recado)}</span>` : ''}${pendente(c) ? `<br><span class="resto">📦 Falta deixar: ${esc(c.faltaDeixar)}</span>` : ''}</span>
+    <span><span class="nm">${esc(c.nome)}</span><br><span class="det">${esc(det || 'sem pedido')}${c.obs2 ? ' · ' + esc(c.obs2) : ''}</span>${c.recado ? `<br><span class="recado ${/s[oó] deixar se pagar/i.test(c.recado) ? 'forte' : ''}">📌 ${esc(c.recado)}</span>` : ''}${c.marca && !c.fora ? '<br><span class="marcTag">📍 Marcado</span>' : ''}${pendente(c) ? `<br><span class="resto">📦 Falta deixar: ${esc(c.faltaDeixar)}</span>` : ''}</span>
     <span class="val">${val}</span></button><button class="xcli ${trava ? 'trava' : ''}" data-x="${esc(c.id)}" aria-label="Tirar ${esc(c.nome)} da planilha">×</button></div>`;
 }
 
@@ -1196,7 +1237,8 @@ function desenhaFechamento(){
   const devem = a.filter(c => falta(c)), faltaTot = devem.reduce((s, c) => s + falta(c), 0);
   $('#fechaTitulo').textContent = E.titulo;
   const pr = pendentes();
-  el.innerHTML = (pr.length ? `<div class="avisoResto">📦 Ainda falta deixar ovo para ${pr.length} cliente${pr.length > 1 ? 's' : ''}:${pr.map(c => `<div>${esc(c.nome)}: ${esc(c.faltaDeixar)}</div>`).join('')}</div>` : '') + `
+  const mk = clientes().filter(c => c.marca && !c.fora);
+  el.innerHTML = (mk.length ? `<div class="avisoResto" style="background:#D6338A">📍 ${mk.length} cliente${mk.length > 1 ? 's' : ''} ainda marcado${mk.length > 1 ? 's' : ''}:<div>${mk.map(c => esc(c.nome)).join(', ')}</div></div>` : '') + (pr.length ? `<div class="avisoResto">📦 Ainda falta deixar ovo para ${pr.length} cliente${pr.length > 1 ? 's' : ''}:${pr.map(c => `<div>${esc(c.nome)}: ${esc(c.faltaDeixar)}</div>`).join('')}</div>` : '') + `
     <div class="fProg">${t.feitos === t.n ? '✓ Todos os clientes marcados' : `<b>${t.feitos} de ${t.n}</b> clientes marcados · <span class="verm">faltam ${t.n - t.feitos}</span>`}</div>
     <div class="soma"><span>Recebido dos clientes</span><span class="verde">${esc(brl(t.rec))}</span></div>
     <div class="soma"><span>− Despesas</span><span class="verm">${esc(brl(t.desp))}</span></div>
@@ -1437,8 +1479,17 @@ function ativaOrdem(box){
 }
 ativaOrdem($('#lista'));
 ativaArrastar($('#lista'));
+$('#visao').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if(!b) return;
+  if(b.dataset.v === 'mini'){ mini = !mini; if(mini){ filtro = 'todos'; $('#busca').value = ''; desenhaFiltros(); } desenhaVisao(); desenhaLista(); window.scrollTo(0, 0); }
+  if(b.dataset.v === 'fechar'){ FECH = new Set(locais()); salvaFech(); desenhaLista(); window.scrollTo(0, 0); }
+  if(b.dataset.v === 'abrir'){ FECH.clear(); salvaFech(); desenhaLista(); }
+});
 $('#lista').addEventListener('click', e => {
   if(e.target.closest('[data-abrir]')) return $('#arq').click();
+  const vai = e.target.closest('[data-vai]'); if(vai) return irPara(vai.dataset.vai);
+  const loc = e.target.closest('[data-loc]');
+  if(loc){ const n = loc.dataset.loc; if(mini) return irPara(null, n); if($('#busca').value || filtro !== 'todos') return; if(FECH.has(n)) FECH.delete(n); else FECH.add(n); salvaFech(); desenhaLista(); const h = document.querySelector(`h2.bairro[data-loc="${CSS.escape(n)}"]`); if(h && h.getBoundingClientRect().top < 120) h.scrollIntoView({block:'start'}); return; }
   if(e.target.closest('[data-ir]')) return trocaTela(e.target.closest('[data-ir]').dataset.ir);
   const rp = e.target.closest('[data-rap]');
   if(rp){ const cl = clientes().find(k => k.id === rp.dataset.rid); if(cl) aplicaRapida(cl, rp.dataset.rap); return; }
@@ -1577,7 +1628,7 @@ $('#tipoAdd').addEventListener('click', addTipo);
 $('#tipoNovo').addEventListener('keydown', e => { if(e.key==='Enter') addTipo(); });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '35';
+const VERSAO = '36';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
