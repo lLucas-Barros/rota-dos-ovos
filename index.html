@@ -399,7 +399,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 48. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 49. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -660,7 +660,7 @@ function desenhaTipos(){
   const el = $('#tiposLista'); if(!el) return;
   el.innerHTML = CATS.map(([cat, n]) => `<p style="margin:8px 0 4px"><b>${n}</b></p><div class="chips">${CLASSES.map(([cl, c]) => `<span class="chip" style="border:1px solid var(--line);border-radius:99px;padding:6px 11px;font-size:14px">${c}</span>`).join('')}</div>`).join('');
 }
-const COD_CL = {JUMBO: 'JUMBO', EXTRA: 'EXT', ESPECIAL: 'ESP', PRIMEIRA: '1º', SEGUNDINHA: '2º'};
+const COD_CL = {JUMBO: 'JUM', EXTRA: 'EXT', ESPECIAL: 'ESP', PRIMEIRA: '1º', SEGUNDINHA: '2º'};
 const codOvo = (cat, cl) => COD_CL[cl] + (cat === 'VERMELHO' ? ' VER' : cat === 'CAIPIRA' ? ' CAIP' : '');
 function ovosVan(){ // os ovos que têm estoque lançado, na ordem branco/vermelho/caipira, jumbo..segundinha
   const est = E.estoque || {}, r = [];
@@ -1451,8 +1451,8 @@ const CLASSES = [['JUMBO', 'Jumbo'], ['EXTRA', 'Extra'], ['ESPECIAL', 'Especial'
 function chaveOvo(t){ // "EXT VERM" -> "VERMELHO|EXTRA"; o que não reconhece fica em "OUTRO|nome"
   const x = normTipo(t || '');
   const cat = /VER|\bVM\b/.test(x) ? 'VERMELHO' : /CAIP/.test(x) ? 'CAIPIRA' : 'BRANCO';
-  const cl = /JUMBO|\bJU\b|\bJB\b/.test(x) ? 'JUMBO' : /EXT/.test(x) ? 'EXTRA' : /ESP/.test(x) ? 'ESPECIAL'
-    : /(^|\s)1º|PRIM|^1(\s|$)/.test(x) ? 'PRIMEIRA' : /(^|\s)2º|SEG|^2(\s|$)/.test(x) ? 'SEGUNDINHA' : '';
+  const cl = /JUM|\bJU\b|\bJB\b/.test(x) ? 'JUMBO' : /EXT/.test(x) ? 'EXTRA' : /ESP/.test(x) ? 'ESPECIAL'
+    : /(^|\s)1º|PRI|^1(\s|$)/.test(x) ? 'PRIMEIRA' : /(^|\s)2º|SEG|^2(\s|$)/.test(x) ? 'SEGUNDINHA' : '';
   return cl ? cat + '|' + cl : 'OUTRO|' + (x || 'SEM TIPO');
 }
 function cxNum(v){ // caixas: "10", "1,5", "meia", "6 cubas" (12 cubas = 1 caixa)
@@ -2011,7 +2011,7 @@ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persis
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && E && clientes().length){ try{ localStorage.setItem(CHAVE, JSON.stringify(E)); }catch(e){} } });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '48';
+const VERSAO = '49';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
