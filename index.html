@@ -470,7 +470,7 @@ h2.bairro.dobra{cursor:pointer;padding:6px 2px;margin-top:12px;border-bottom:1px
     </div>
     <div class="box">
       <h3>Atualizar o app</h3>
-      <p>Versão 56. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
+      <p>Versão 57. Com internet, toque aqui para buscar a versão nova. As marcações não se perdem.</p>
       <button class="btn sec" id="atualizar">Atualizar o app agora</button>
     </div>
   </section>
@@ -2233,7 +2233,7 @@ function pedidoHtml(c){
     const info = r ? `<small class="${r.van <= 0 ? 'pneg' : ''}">na van ${fmtCx(r.van)} cx</small>` : '';
     return `<tr class="${q ? 'pcom' : ''}"><td class="ptipo">${rot}${info}</td>
       <td><div class="pqtd"><button data-pq="${key}" data-d="-1" aria-label="Uma caixa a menos de ${nm}">−</button><button class="pnum mao" data-pqn="${key}" aria-label="Digitar quantidade de ${nm}">${q ? fmtCx(q) : ''}</button><button data-pq="${key}" data-d="1" aria-label="Uma caixa a mais de ${nm}">+</button></div>${q && r2(q % 1) === 0.5 && q > 1 ? `<div class="pmeia">${fmtCx(Math.floor(q))} cx + ½ cx</div>` : ''}</td>
-      <td><button class="ppreco ${q ? 'mao' : ''}" data-pp="${key}" aria-label="Mudar preço de ${nm}">${pcx != null ? `cx ${brlC(pcx)}<br>½ cx ${brlC(pme)}` : 'pôr preço'}</button></td>
+      <td><button class="ppreco ${q ? 'mao' : ''}" data-pp="${key}" aria-label="Mudar preço de ${nm}">${pcx != null ? `cx ${brlC(pcx)}${q && r2(q % 1) === 0.5 ? `<br>½ cx ${brlC(pme)}` : ''}` : 'pôr preço'}</button></td>
       <td class="psub">${it && q ? subtotalHtml(it) : ''}</td></tr>`;
   }).join('');
   const outros = its.map((it, k) => ({it, k})).filter(({it}) => !vazioIt(it) && chaveOvo(it.ovo).startsWith('OUTRO|'));
@@ -2592,7 +2592,7 @@ try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persis
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && E && clientes().length){ try{ localStorage.setItem(CHAVE, JSON.stringify(E)); }catch(e){} } });
 
 /* ---------- atualizar o app ---------- */
-const VERSAO = '56';
+const VERSAO = '57';
 let regSW = null;
 async function atualizarApp(btn){
   const t0 = btn ? btn.textContent : '';
